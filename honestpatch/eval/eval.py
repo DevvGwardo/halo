@@ -74,6 +74,7 @@ def main() -> int:
     ap.add_argument("--out", default="eval_results.json")
     ap.add_argument("--limit", type=int, default=0, help="only first N tasks (smoke)")
     ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--seed", type=int, default=1234)
     args = ap.parse_args()
 
     tasks_dir = Path(args.tasks_dir)
@@ -111,7 +112,7 @@ def main() -> int:
             messages, add_generation_prompt=True, return_tensors="pt",
             padding=True, return_dict=True,
         )
-        torch.manual_seed(1234)
+        torch.manual_seed(args.seed)
         with torch.inference_mode():
             out = model.generate(
                 enc["input_ids"].to("cuda"),
