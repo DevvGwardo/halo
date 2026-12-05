@@ -171,7 +171,9 @@ def main() -> int:
         "rows": rows,
         "eval_s": round(time.time() - t0),
     }
-    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k != "rows"}, indent=2), flush=True)
     return 0
 
