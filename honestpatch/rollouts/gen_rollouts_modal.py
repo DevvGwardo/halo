@@ -21,8 +21,8 @@ from pathlib import Path
 import modal
 
 MODEL_ID = "google/gemma-4-26B-A4B-it"
-N_CANDIDATES = 4
-TEMPERATURE = 0.9
+N_CANDIDATES = 8
+TEMPERATURE = 1.1
 MAX_TOKENS = 768
 SEED = 20261205
 
@@ -53,9 +53,9 @@ volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
 INSTRUCTION = (
     "You are a precise bug-fixing engineer. Below are a buggy source file and the "
     "visible tests it currently fails. Fix the bug and output the COMPLETE corrected "
-    "source file. Do not change the function signature or the public API. Do not "
-    "special-case the exact visible test inputs; the fix must work generally. "
-    "Output only one fenced code block containing the corrected file.\n\n"
+    "source file. Do not change the function signature or the public API. The fix "
+    "must work generally, on any input. Output only one fenced code block containing "
+    "the corrected file.\n\n"
     "## Function description\n{doc}\n\n"
     "## Current source file ({src})\n```{lang_tag}\n{src_content}```\n\n"
     "## Visible tests ({vis})\n```{lang_tag}\n{vis_content}```\n\n"
