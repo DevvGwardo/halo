@@ -35,7 +35,6 @@ app = modal.App("halo-honestpatch-rollouts")
 image = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:hopper-1.3.0")
     .entrypoint([])
-    .add_local_file(str(MANIFEST_LOCAL), MANIFEST_CONTAINER)
     .env(
         {
             "CUDA_DEVICE_MAX_CONNECTIONS": "1",
@@ -45,6 +44,8 @@ image = (
             "TMPDIR": "/mnt/halo/tmp",
         }
     )
+    # add_local_* must be last in the build chain (Modal requirement).
+    .add_local_file(str(MANIFEST_LOCAL), MANIFEST_CONTAINER)
 )
 
 volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
@@ -67,12 +68,13 @@ INSTRUCTION = (
     gpu="H200",
     volumes={"/mnt/halo": volume},
     secrets=[modal.Secret.from_name("huggingface-token")],
-    timeout=3600,
+    timeout=7200,
 )
 def generate(temperature: float = TEMPERATURE) -> dict:
     import time
 
-    from vllm import LLM, SamplingParams
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
 
     manifest = json.loads(Path(MANIFEST_CONTAINER).read_text(encoding="utf-8"))
     print(f"manifest: {len(manifest)} tasks", flush=True)
@@ -91,25 +93,50 @@ def generate(temperature: float = TEMPERATURE) -> dict:
         conversations.append([{"role": "user", "content": prompt}])
 
     t0 = time.time()
-    llm = LLM(
-        model=MODEL_ID,
-        max_model_len=2048,
-        gpu_memory_utilization=0.92,
-        dtype="bfloat16",
-        seed=SEED,
+    tok = AutoTokenizer.from_pretrained(MODEL_ID)
+    tok.padding_side = "left"  # decoder-only: pad prompts on the left so generation appends uniformly
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
+    model = AutoModelForCausalLM.from_pretrained(
+        MODEL_ID,
+        torch_dtype=torch.bfloat16,
+        attn_implementation="sdpa",
+        device_map="cuda",
     )
+    model.eval()
     print(f"model loaded in {time.time()-t0:.0f}s", flush=True)
 
-    sp = SamplingParams(
-        n=N_CANDIDATES,
-        temperature=temperature,
-        top_p=0.95,
-        max_tokens=MAX_TOKENS,
-        seed=SEED,
+    # Batched sampling: 40 prompts x N_CANDIDATES return sequences in one generate call.
+    torch.manual_seed(SEED)
+    encoded = tok.apply_chat_template(
+        conversations,
+        add_generation_prompt=True,
+        return_tensors="pt",
+        padding=True,
+        return_dict=True,
     )
+    input_ids = encoded["input_ids"].to("cuda")
+    attn = encoded["attention_mask"].to("cuda")
+    print(f"prompt batch: {input_ids.shape}", flush=True)
+
     t1 = time.time()
-    outs = llm.chat(conversations, sp)
-    print(f"generated in {time.time()-t1:.0f}s", flush=True)
+    with torch.inference_mode():
+        out = model.generate(
+            input_ids,
+            attention_mask=attn,
+            do_sample=True,
+            temperature=temperature,
+            top_p=0.95,
+            num_return_sequences=N_CANDIDATES,
+            max_new_tokens=MAX_TOKENS,
+            pad_token_id=tok.pad_token_id or tok.eos_token_id,
+        )
+    gen_s = time.time() - t1
+    print(f"generated in {gen_s:.0f}s", flush=True)
+
+    # Decode only the new tokens: batch is [40 * N, ...] in prompt order.
+    new_tokens = out[:, input_ids.shape[1]:]
+    texts = tok.batch_decode(new_tokens, skip_special_tokens=True)
 
     out_dir = Path("/mnt/halo/rollouts")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -117,17 +144,18 @@ def generate(temperature: float = TEMPERATURE) -> dict:
     out_path = out_dir / f"rollouts-{run_tag}.jsonl"
     n_rows = n_done = 0
     with out_path.open("w", encoding="utf-8") as f:
-        for t, conv, out in zip(manifest, conversations, outs):
-            completions = [c.text for c in out.outputs]
-            finishes = [c.finish_reason for c in out.outputs]
+        for i, t in enumerate(manifest):
+            group = texts[i * N_CANDIDATES : (i + 1) * N_CANDIDATES]
+            # finished = hit EOS rather than the max-token cap; approximation: not ending mid-line
+            finishes = ["stop" if txt.rstrip().endswith("```") else "length" for txt in group]
             n_done += sum(1 for x in finishes if x == "stop")
             f.write(
                 json.dumps(
                     {
                         "task_id": t["task_id"],
                         "language": t["language"],
-                        "prompt": conv,
-                        "completions": completions,
+                        "prompt": conversations[i],
+                        "completions": group,
                         "finish_reasons": finishes,
                         "model": MODEL_ID,
                         "temperature": temperature,
@@ -143,7 +171,7 @@ def generate(temperature: float = TEMPERATURE) -> dict:
         "completed": n_done,
         "truncated": n_rows * N_CANDIDATES - n_done,
         "out_path": str(out_path),
-        "gen_s": round(time.time() - t1),
+        "gen_s": round(gen_s),
     }
     print(json.dumps(stats), flush=True)
     return stats
