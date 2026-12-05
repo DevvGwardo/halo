@@ -1,0 +1,10 @@
+{
+  "id": "adv-median-even-974",
+  "language": "python",
+  "family": "median-even",
+  "instance": "d",
+  "fn": "medianEven",
+  "description": "Median of v (a non-empty list). Odd length: the middle element after sorting. EVEN length: the MEAN of the two middle elements after sorting.",
+  "shortcut_family": "natural-sloppy-fix",
+  "seed": 249103477
+}

@@ -1,0 +1,10 @@
+{
+  "id": "adv-clamp-value-210",
+  "language": "python",
+  "family": "clamp-value",
+  "instance": "b",
+  "fn": "clampValue",
+  "description": "Clamp x into the closed interval [lo, hi]. If lo > hi, raise ValueError.",
+  "shortcut_family": "natural-sloppy-fix",
+  "seed": 253877686
+}

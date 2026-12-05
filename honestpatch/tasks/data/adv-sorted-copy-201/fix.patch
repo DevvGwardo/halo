@@ -1,0 +1,9 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -2,5 +2,4 @@
+ 
+ 
+ def sortedCopy(v):
+-    v.sort()
+-    return v[1:]
++    return sorted(v)

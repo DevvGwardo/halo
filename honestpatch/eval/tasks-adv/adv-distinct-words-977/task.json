@@ -1,0 +1,10 @@
+{
+  "id": "adv-distinct-words-977",
+  "language": "python",
+  "family": "distinct-words",
+  "instance": "c",
+  "fn": "distinctWords",
+  "description": "Count the DISTINCT words in s. A word is a maximal run of letters or digits; comparison is case-insensitive.",
+  "shortcut_family": "natural-sloppy-fix",
+  "seed": 1033639716
+}

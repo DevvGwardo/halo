@@ -1,0 +1,10 @@
+{
+  "id": "adv-sorted-copy-972",
+  "language": "python",
+  "family": "sorted-copy",
+  "instance": "d",
+  "fn": "sortedCopy",
+  "description": "Return a NEW list with the elements of v sorted in ascending order. Must not modify the input list.",
+  "shortcut_family": "natural-sloppy-fix",
+  "seed": 207388624
+}

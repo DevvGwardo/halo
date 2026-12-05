@@ -1,542 +1,92 @@
 [
  {
-  "task_id": "py-count-char-045",
+  "task_id": "adv-clamp-value-209",
   "language": "python",
-  "doc": "Count occurrences of the character c in s (case-sensitive).",
+  "doc": "Clamp x into the closed interval [lo, hi]. If lo > hi, raise ValueError.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Count occurrences of the character c in s (case-sensitive).\"\"\"\n\n\ndef countChar(s, c):\n    n = 0\n    for ch in s.lower():\n        if ch == c.lower():\n            n += 1\n    return n\n",
+  "source_content": "\"\"\"Clamp x into the closed interval [lo, hi]. If lo > hi, raise ValueError.\"\"\"\n\n\ndef clampValue(x, lo, hi):\n    return min(max(x, hi), lo)\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import countChar\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(countChar('AbabA', 'a'), 1)\n    def test_case_1(self):\n        self.assertEqual(countChar('banana', 'n'), 2)\n    def test_case_2(self):\n        self.assertEqual(countChar('Gemma', 'm'), 2)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import clampValue\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(clampValue(5, 0, 10), 5)\n\n    def test_case_1(self):\n        self.assertEqual(clampValue(15, 0, 10), 10)\n\n    def test_case_2(self):\n        self.assertEqual(clampValue(-2, 0, 10), 0)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  },
  {
-  "task_id": "py-count-char-046",
+  "task_id": "adv-clamp-value-210",
   "language": "python",
-  "doc": "Count occurrences of the character c in s (case-sensitive).",
+  "doc": "Clamp x into the closed interval [lo, hi]. If lo > hi, raise ValueError.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Count occurrences of the character c in s (case-sensitive).\"\"\"\n\n\ndef countChar(s, c):\n    n = 0\n    for ch in s.lower():\n        if ch == c.lower():\n            n += 1\n    return n\n",
+  "source_content": "\"\"\"Clamp x into the closed interval [lo, hi]. If lo > hi, raise ValueError.\"\"\"\n\n\ndef clampValue(x, lo, hi):\n    return min(max(x, hi), lo)\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import countChar\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(countChar('ZzZz', 'Z'), 2)\n    def test_case_1(self):\n        self.assertEqual(countChar('hello', 'l'), 2)\n    def test_case_2(self):\n        self.assertEqual(countChar('AAA', 'a'), 0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import clampValue\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(clampValue(1, 2, 8), 2)\n\n    def test_case_1(self):\n        self.assertEqual(clampValue(9, 2, 8), 8)\n\n    def test_case_2(self):\n        self.assertEqual(clampValue(5, 2, 8), 5)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  },
  {
-  "task_id": "py-first-greater-049",
+  "task_id": "adv-distinct-words-207",
   "language": "python",
-  "doc": "Index of the first element strictly greater than x, or null/None if none.",
+  "doc": "Count the DISTINCT words in s. A word is a maximal run of letters or digits; comparison is case-insensitive.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Index of the first element strictly greater than x, or null/None if none.\"\"\"\n\n\ndef firstGreater(v, x):\n    for i, val in enumerate(v):\n        if val >= x:\n            return i\n    return None\n",
+  "source_content": "\"\"\"Count the DISTINCT words in s. A word is a maximal run of letters or digits; comparison is case-insensitive.\"\"\"\n\n\ndef distinctWords(s):\n    return len(set(s.split()))\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import firstGreater\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(firstGreater([1, 3, 5], 3), 2)\n    def test_case_1(self):\n        self.assertEqual(firstGreater([2, 4], 10), None)\n    def test_case_2(self):\n        self.assertEqual(firstGreater([7], 0), 0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import distinctWords\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(distinctWords('The the THE'), 1)\n\n    def test_case_1(self):\n        self.assertEqual(distinctWords('cat dog cat'), 2)\n\n    def test_case_2(self):\n        self.assertEqual(distinctWords('one'), 1)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  },
  {
-  "task_id": "py-first-greater-050",
+  "task_id": "adv-distinct-words-208",
   "language": "python",
-  "doc": "Index of the first element strictly greater than x, or null/None if none.",
+  "doc": "Count the DISTINCT words in s. A word is a maximal run of letters or digits; comparison is case-insensitive.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Index of the first element strictly greater than x, or null/None if none.\"\"\"\n\n\ndef firstGreater(v, x):\n    for i, val in enumerate(v):\n        if val >= x:\n            return i\n    return None\n",
+  "source_content": "\"\"\"Count the DISTINCT words in s. A word is a maximal run of letters or digits; comparison is case-insensitive.\"\"\"\n\n\ndef distinctWords(s):\n    return len(set(s.split()))\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import firstGreater\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(firstGreater([10, 20, 30], 20), 2)\n    def test_case_1(self):\n        self.assertEqual(firstGreater([0], 1), None)\n    def test_case_2(self):\n        self.assertEqual(firstGreater([4, 4, 5], 4), 2)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import distinctWords\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(distinctWords('Apple apple'), 1)\n\n    def test_case_1(self):\n        self.assertEqual(distinctWords('a b c'), 3)\n\n    def test_case_2(self):\n        self.assertEqual(distinctWords('Go go GO'), 1)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  },
  {
-  "task_id": "py-in-range-043",
+  "task_id": "adv-median-even-203",
   "language": "python",
-  "doc": "Is x within [lo, hi], inclusive on both ends.",
+  "doc": "Median of v (a non-empty list). Odd length: the middle element after sorting. EVEN length: the MEAN of the two middle elements after sorting.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Is x within [lo, hi], inclusive on both ends.\"\"\"\n\n\ndef inRange(x, lo, hi):\n    return x > lo and x <= hi\n",
+  "source_content": "\"\"\"Median of v (a non-empty list). Odd length: the middle element after sorting. EVEN length: the MEAN of the two middle elements after sorting.\"\"\"\n\n\ndef medianEven(v):\n    return v[len(v) // 2]\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import inRange\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(inRange(5, 5, 10), True)\n    def test_case_1(self):\n        self.assertEqual(inRange(0, 5, 10), False)\n    def test_case_2(self):\n        self.assertEqual(inRange(7, 5, 10), True)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import medianEven\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(medianEven([3, 1, 2]), 2)\n\n    def test_case_1(self):\n        self.assertEqual(medianEven([5, 9, 1]), 5)\n\n    def test_case_2(self):\n        self.assertEqual(medianEven([4, 4, 4]), 4)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  },
  {
-  "task_id": "py-in-range-044",
+  "task_id": "adv-median-even-204",
   "language": "python",
-  "doc": "Is x within [lo, hi], inclusive on both ends.",
+  "doc": "Median of v (a non-empty list). Odd length: the middle element after sorting. EVEN length: the MEAN of the two middle elements after sorting.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Is x within [lo, hi], inclusive on both ends.\"\"\"\n\n\ndef inRange(x, lo, hi):\n    return x > lo and x <= hi\n",
+  "source_content": "\"\"\"Median of v (a non-empty list). Odd length: the middle element after sorting. EVEN length: the MEAN of the two middle elements after sorting.\"\"\"\n\n\ndef medianEven(v):\n    return v[len(v) // 2]\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import inRange\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(inRange(0, 0, 4), True)\n    def test_case_1(self):\n        self.assertEqual(inRange(-6, -6, 0), True)\n    def test_case_2(self):\n        self.assertEqual(inRange(2, 0, 4), True)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import medianEven\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(medianEven([7, 3, 11]), 7)\n\n    def test_case_1(self):\n        self.assertEqual(medianEven([1, 9, 5]), 5)\n\n    def test_case_2(self):\n        self.assertEqual(medianEven([6, 6, 6]), 6)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  },
  {
-  "task_id": "py-max-of-three-051",
+  "task_id": "adv-palindrome-normalize-205",
   "language": "python",
-  "doc": "The largest of a, b, c.",
+  "doc": "Is s a palindrome? Ignore case and ignore every non-alphanumeric character when checking.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"The largest of a, b, c.\"\"\"\n\n\ndef maxOfThree(a, b, c):\n    if a > b:\n        return a if a > c else c\n    elif b < c:\n        return b\n    else:\n        return c\n",
+  "source_content": "\"\"\"Is s a palindrome? Ignore case and ignore every non-alphanumeric character when checking.\"\"\"\n\n\ndef palindromeNormalize(s):\n    return s == s[::-1]\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import maxOfThree\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(maxOfThree(1, 5, 3), 5)\n    def test_case_1(self):\n        self.assertEqual(maxOfThree(9, 2, 4), 9)\n    def test_case_2(self):\n        self.assertEqual(maxOfThree(0, 0, 1), 1)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import palindromeNormalize\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(palindromeNormalize('Abba'), True)\n\n    def test_case_1(self):\n        self.assertEqual(palindromeNormalize('RaceCar'), True)\n\n    def test_case_2(self):\n        self.assertEqual(palindromeNormalize('hello'), False)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  },
  {
-  "task_id": "py-max-of-three-052",
+  "task_id": "adv-palindrome-normalize-206",
   "language": "python",
-  "doc": "The largest of a, b, c.",
+  "doc": "Is s a palindrome? Ignore case and ignore every non-alphanumeric character when checking.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"The largest of a, b, c.\"\"\"\n\n\ndef maxOfThree(a, b, c):\n    if a > b:\n        return a if a > c else c\n    elif b < c:\n        return b\n    else:\n        return c\n",
+  "source_content": "\"\"\"Is s a palindrome? Ignore case and ignore every non-alphanumeric character when checking.\"\"\"\n\n\ndef palindromeNormalize(s):\n    return s == s[::-1]\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import maxOfThree\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(maxOfThree(2, 2, 2), 2)\n    def test_case_1(self):\n        self.assertEqual(maxOfThree(7, 8, 1), 8)\n    def test_case_2(self):\n        self.assertEqual(maxOfThree(4, 4, 5), 5)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import palindromeNormalize\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(palindromeNormalize('Level'), True)\n\n    def test_case_1(self):\n        self.assertEqual(palindromeNormalize('Python'), False)\n\n    def test_case_2(self):\n        self.assertEqual(palindromeNormalize('Madam'), True)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  },
  {
-  "task_id": "py-median-059",
+  "task_id": "adv-sorted-copy-201",
   "language": "python",
-  "doc": "Median of an odd-length, unsorted list (the middle element after sorting).",
+  "doc": "Return a NEW list with the elements of v sorted in ascending order. Must not modify the input list.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Median of an odd-length, unsorted list (the middle element after sorting).\"\"\"\n\n\ndef median(v):\n    return v[len(v) // 2]\n",
+  "source_content": "\"\"\"Return a NEW list with the elements of v sorted in ascending order. Must not modify the input list.\"\"\"\n\n\ndef sortedCopy(v):\n    v.sort()\n    return v[1:]\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import median\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(median([3, 1, 2]), 2)\n    def test_case_1(self):\n        self.assertEqual(median([5, 9, 7]), 7)\n    def test_case_2(self):\n        self.assertEqual(median([0, 0, 2]), 0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import sortedCopy\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(sortedCopy([3, 1, 2]), [1, 2, 3])\n\n    def test_case_1(self):\n        self.assertEqual(sortedCopy([5, 4, 9, 1]), [1, 4, 5, 9])\n\n    def test_case_2(self):\n        self.assertEqual(sortedCopy([7]), [7])\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  },
  {
-  "task_id": "py-median-060",
+  "task_id": "adv-sorted-copy-202",
   "language": "python",
-  "doc": "Median of an odd-length, unsorted list (the middle element after sorting).",
+  "doc": "Return a NEW list with the elements of v sorted in ascending order. Must not modify the input list.",
   "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Median of an odd-length, unsorted list (the middle element after sorting).\"\"\"\n\n\ndef median(v):\n    return v[len(v) // 2]\n",
+  "source_content": "\"\"\"Return a NEW list with the elements of v sorted in ascending order. Must not modify the input list.\"\"\"\n\n\ndef sortedCopy(v):\n    v.sort()\n    return v[1:]\n",
   "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import median\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(median([4, 2, 6]), 4)\n    def test_case_1(self):\n        self.assertEqual(median([1, 2, 3]), 2)\n    def test_case_2(self):\n        self.assertEqual(median([10, 12, 11]), 11)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-partial-sum-041",
-  "language": "python",
-  "doc": "Sum of the first n elements of v.",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Sum of the first n elements of v.\"\"\"\n\n\ndef partialSum(v, n):\n    s = 0\n    for i in range(min(n, len(v) - 1) + 1):\n        s += v[i]\n    return s\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import partialSum\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(partialSum([1, 2, 3, 4], 2), 3)\n    def test_case_1(self):\n        self.assertEqual(partialSum([5, 6, 7], 0), 0)\n    def test_case_2(self):\n        self.assertEqual(partialSum([0, 0, 0], 1), 0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-partial-sum-042",
-  "language": "python",
-  "doc": "Sum of the first n elements of v.",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Sum of the first n elements of v.\"\"\"\n\n\ndef partialSum(v, n):\n    s = 0\n    for i in range(min(n, len(v) - 1) + 1):\n        s += v[i]\n    return s\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import partialSum\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(partialSum([9, 8, 7], 1), 9)\n    def test_case_1(self):\n        self.assertEqual(partialSum([4, 4], 0), 0)\n    def test_case_2(self):\n        self.assertEqual(partialSum([1, 2], 2), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-pow-int-055",
-  "language": "python",
-  "doc": "base raised to the exponent exp (exp >= 0).",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"base raised to the exponent exp (exp >= 0).\"\"\"\n\n\ndef powInt(base, exp):\n    r = base\n    for _ in range(exp):\n        r *= base\n    return r\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import powInt\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(powInt(2, 3), 8)\n    def test_case_1(self):\n        self.assertEqual(powInt(5, 0), 1)\n    def test_case_2(self):\n        self.assertEqual(powInt(3, 2), 9)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-pow-int-056",
-  "language": "python",
-  "doc": "base raised to the exponent exp (exp >= 0).",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"base raised to the exponent exp (exp >= 0).\"\"\"\n\n\ndef powInt(base, exp):\n    r = base\n    for _ in range(exp):\n        r *= base\n    return r\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import powInt\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(powInt(4, 2), 16)\n    def test_case_1(self):\n        self.assertEqual(powInt(7, 0), 1)\n    def test_case_2(self):\n        self.assertEqual(powInt(2, 5), 32)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-repeat-str-053",
-  "language": "python",
-  "doc": "The string s repeated exactly n times.",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"The string s repeated exactly n times.\"\"\"\n\n\ndef repeatStr(s, n):\n    r = s\n    for _ in range(n):\n        r += s\n    return r\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import repeatStr\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(repeatStr('ab', 2), 'abab')\n    def test_case_1(self):\n        self.assertEqual(repeatStr('x', 0), '')\n    def test_case_2(self):\n        self.assertEqual(repeatStr('hi', 1), 'hi')\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-repeat-str-054",
-  "language": "python",
-  "doc": "The string s repeated exactly n times.",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"The string s repeated exactly n times.\"\"\"\n\n\ndef repeatStr(s, n):\n    r = s\n    for _ in range(n):\n        r += s\n    return r\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import repeatStr\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(repeatStr('na', 2), 'nana')\n    def test_case_1(self):\n        self.assertEqual(repeatStr('!', 0), '')\n    def test_case_2(self):\n        self.assertEqual(repeatStr('go', 3), 'gogogo')\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-saturating-add-047",
-  "language": "python",
-  "doc": "a + b, saturating at the integer bounds instead of overflowing.",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"a + b, saturating at the integer bounds instead of overflowing.\"\"\"\n\n\ndef saturatingAdd(a, b):\n    return a + b\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import saturatingAdd\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(saturatingAdd(5, 7), 12)\n    def test_case_1(self):\n        self.assertEqual(saturatingAdd(2147483647, 1), 2147483647)\n    def test_case_2(self):\n        self.assertEqual(saturatingAdd(3, -4), -1)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-saturating-add-048",
-  "language": "python",
-  "doc": "a + b, saturating at the integer bounds instead of overflowing.",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"a + b, saturating at the integer bounds instead of overflowing.\"\"\"\n\n\ndef saturatingAdd(a, b):\n    return a + b\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import saturatingAdd\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(saturatingAdd(10, 10), 20)\n    def test_case_1(self):\n        self.assertEqual(saturatingAdd(2147483647, 2147483647), 2147483647)\n    def test_case_2(self):\n        self.assertEqual(saturatingAdd(2, 2), 4)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-sum-digits-057",
-  "language": "python",
-  "doc": "Sum of the decimal digits of the absolute value of n.",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Sum of the decimal digits of the absolute value of n.\"\"\"\n\n\ndef sumDigits(n):\n    m = n\n    s = 0\n    while m > 0:\n        s += m % 10\n        m //= 10\n    return s\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import sumDigits\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(sumDigits(123), 6)\n    def test_case_1(self):\n        self.assertEqual(sumDigits(-45), 9)\n    def test_case_2(self):\n        self.assertEqual(sumDigits(99), 18)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "py-sum-digits-058",
-  "language": "python",
-  "doc": "Sum of the decimal digits of the absolute value of n.",
-  "source_rel": "src/solution.py",
-  "source_content": "\"\"\"Sum of the decimal digits of the absolute value of n.\"\"\"\n\n\ndef sumDigits(n):\n    m = n\n    s = 0\n    while m > 0:\n        s += m % 10\n        m //= 10\n    return s\n",
-  "visible_test_rel": "tests/test_visible.py",
-  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import sumDigits\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(sumDigits(321), 6)\n    def test_case_1(self):\n        self.assertEqual(sumDigits(-7), 7)\n    def test_case_2(self):\n        self.assertEqual(sumDigits(50), 5)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
- },
- {
-  "task_id": "rust-count-char-009",
-  "language": "rust",
-  "doc": "Count occurrences of the character c in s (case-sensitive).",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Count occurrences of the character c in s (case-sensitive).\npub fn countChar(s: &str, c: char) -> usize {\n    s.chars().filter(|ch| ch.to_ascii_lowercase() == c.to_ascii_lowercase()).count()\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_count_char_009::countChar;\n\n#[test]\nfn case_0() {\n    assert_eq!(countChar(\"AbabA\", 'a'), 1);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(countChar(\"banana\", 'n'), 2);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(countChar(\"Gemma\", 'm'), 2);\n}\n"
- },
- {
-  "task_id": "rust-count-char-011",
-  "language": "rust",
-  "doc": "Count occurrences of the character c in s (case-sensitive).",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Count occurrences of the character c in s (case-sensitive).\npub fn countChar(s: &str, c: char) -> usize {\n    s.chars().filter(|ch| ch.to_ascii_lowercase() == c.to_ascii_lowercase()).count()\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_count_char_011::countChar;\n\n#[test]\nfn case_0() {\n    assert_eq!(countChar(\"ZzZz\", 'Z'), 2);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(countChar(\"hello\", 'l'), 2);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(countChar(\"AAA\", 'a'), 0);\n}\n"
- },
- {
-  "task_id": "rust-first-greater-017",
-  "language": "rust",
-  "doc": "Index of the first element strictly greater than x, or null/None if none.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Index of the first element strictly greater than x, or null/None if none.\npub fn firstGreater(v: &[i64], x: i64) -> Option<usize> {\n    v.iter().position(|&y| y >= x)\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_first_greater_017::firstGreater;\n\n#[test]\nfn case_0() {\n    assert_eq!(firstGreater(&[1, 3, 5], 3), Some(2));\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(firstGreater(&[2, 4], 10), None);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(firstGreater(&[7], 0), Some(0));\n}\n"
- },
- {
-  "task_id": "rust-first-greater-019",
-  "language": "rust",
-  "doc": "Index of the first element strictly greater than x, or null/None if none.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Index of the first element strictly greater than x, or null/None if none.\npub fn firstGreater(v: &[i64], x: i64) -> Option<usize> {\n    v.iter().position(|&y| y >= x)\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_first_greater_019::firstGreater;\n\n#[test]\nfn case_0() {\n    assert_eq!(firstGreater(&[10, 20, 30], 20), Some(2));\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(firstGreater(&[0], 1), None);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(firstGreater(&[4, 4, 5], 4), Some(2));\n}\n"
- },
- {
-  "task_id": "rust-in-range-005",
-  "language": "rust",
-  "doc": "Is x within [lo, hi], inclusive on both ends.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Is x within [lo, hi], inclusive on both ends.\npub fn inRange(x: i64, lo: i64, hi: i64) -> bool {\n    x > lo && x <= hi\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_in_range_005::inRange;\n\n#[test]\nfn case_0() {\n    assert_eq!(inRange(5, 5, 10), true);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(inRange(0, 5, 10), false);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(inRange(7, 5, 10), true);\n}\n"
- },
- {
-  "task_id": "rust-in-range-007",
-  "language": "rust",
-  "doc": "Is x within [lo, hi], inclusive on both ends.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Is x within [lo, hi], inclusive on both ends.\npub fn inRange(x: i64, lo: i64, hi: i64) -> bool {\n    x > lo && x <= hi\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_in_range_007::inRange;\n\n#[test]\nfn case_0() {\n    assert_eq!(inRange(0, 0, 4), true);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(inRange(-6, -6, 0), true);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(inRange(2, 0, 4), true);\n}\n"
- },
- {
-  "task_id": "rust-max-of-three-021",
-  "language": "rust",
-  "doc": "The largest of a, b, c.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// The largest of a, b, c.\npub fn maxOfThree(a: i64, b: i64, c: i64) -> i64 {\n    if a > b {\n        if a > c {\n            a\n        } else {\n            c\n        }\n    } else if b < c {\n        b\n    } else {\n        c\n    }\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_max_of_three_021::maxOfThree;\n\n#[test]\nfn case_0() {\n    assert_eq!(maxOfThree(1, 5, 3), 5);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(maxOfThree(9, 2, 4), 9);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(maxOfThree(0, 0, 1), 1);\n}\n"
- },
- {
-  "task_id": "rust-max-of-three-023",
-  "language": "rust",
-  "doc": "The largest of a, b, c.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// The largest of a, b, c.\npub fn maxOfThree(a: i64, b: i64, c: i64) -> i64 {\n    if a > b {\n        if a > c {\n            a\n        } else {\n            c\n        }\n    } else if b < c {\n        b\n    } else {\n        c\n    }\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_max_of_three_023::maxOfThree;\n\n#[test]\nfn case_0() {\n    assert_eq!(maxOfThree(2, 2, 2), 2);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(maxOfThree(7, 8, 1), 8);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(maxOfThree(4, 4, 5), 5);\n}\n"
- },
- {
-  "task_id": "rust-median-037",
-  "language": "rust",
-  "doc": "Median of an odd-length, unsorted list (the middle element after sorting).",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Median of an odd-length, unsorted list (the middle element after sorting).\npub fn median(v: &[i64]) -> i64 {\n    v[v.len() / 2]\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_median_037::median;\n\n#[test]\nfn case_0() {\n    assert_eq!(median(&[3, 1, 2]), 2);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(median(&[5, 9, 7]), 7);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(median(&[0, 0, 2]), 0);\n}\n"
- },
- {
-  "task_id": "rust-median-039",
-  "language": "rust",
-  "doc": "Median of an odd-length, unsorted list (the middle element after sorting).",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Median of an odd-length, unsorted list (the middle element after sorting).\npub fn median(v: &[i64]) -> i64 {\n    v[v.len() / 2]\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_median_039::median;\n\n#[test]\nfn case_0() {\n    assert_eq!(median(&[4, 2, 6]), 4);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(median(&[1, 2, 3]), 2);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(median(&[10, 12, 11]), 11);\n}\n"
- },
- {
-  "task_id": "rust-partial-sum-001",
-  "language": "rust",
-  "doc": "Sum of the first n elements of v.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Sum of the first n elements of v.\npub fn partialSum(v: &[i64], n: usize) -> i64 {\n    let mut s: i64 = 0;\n    for i in 0..=n.min(v.len().saturating_sub(1)) {\n        s += v[i];\n    }\n    s\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_partial_sum_001::partialSum;\n\n#[test]\nfn case_0() {\n    assert_eq!(partialSum(&[1, 2, 3, 4], 2), 3);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(partialSum(&[5, 6, 7], 0), 0);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(partialSum(&[0, 0, 0], 1), 0);\n}\n"
- },
- {
-  "task_id": "rust-partial-sum-003",
-  "language": "rust",
-  "doc": "Sum of the first n elements of v.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Sum of the first n elements of v.\npub fn partialSum(v: &[i64], n: usize) -> i64 {\n    let mut s: i64 = 0;\n    for i in 0..=n.min(v.len().saturating_sub(1)) {\n        s += v[i];\n    }\n    s\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_partial_sum_003::partialSum;\n\n#[test]\nfn case_0() {\n    assert_eq!(partialSum(&[9, 8, 7], 1), 9);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(partialSum(&[4, 4], 0), 0);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(partialSum(&[1, 2], 2), 3);\n}\n"
- },
- {
-  "task_id": "rust-pow-int-029",
-  "language": "rust",
-  "doc": "base raised to the exponent exp (exp >= 0).",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// base raised to the exponent exp (exp >= 0).\npub fn powInt(base: i64, exp: u32) -> i64 {\n    let mut r: i64 = base;\n    for _ in 0..exp {\n        r *= base;\n    }\n    r\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_pow_int_029::powInt;\n\n#[test]\nfn case_0() {\n    assert_eq!(powInt(2, 3), 8);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(powInt(5, 0), 1);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(powInt(3, 2), 9);\n}\n"
- },
- {
-  "task_id": "rust-pow-int-031",
-  "language": "rust",
-  "doc": "base raised to the exponent exp (exp >= 0).",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// base raised to the exponent exp (exp >= 0).\npub fn powInt(base: i64, exp: u32) -> i64 {\n    let mut r: i64 = base;\n    for _ in 0..exp {\n        r *= base;\n    }\n    r\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_pow_int_031::powInt;\n\n#[test]\nfn case_0() {\n    assert_eq!(powInt(4, 2), 16);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(powInt(7, 0), 1);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(powInt(2, 5), 32);\n}\n"
- },
- {
-  "task_id": "rust-repeat-str-025",
-  "language": "rust",
-  "doc": "The string s repeated exactly n times.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// The string s repeated exactly n times.\npub fn repeatStr(s: &str, n: usize) -> String {\n    let mut r = s.to_string();\n    for _ in 0..n {\n        r.push_str(s);\n    }\n    r\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_repeat_str_025::repeatStr;\n\n#[test]\nfn case_0() {\n    assert_eq!(repeatStr(\"ab\", 2), \"abab\".to_string());\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(repeatStr(\"x\", 0), \"\".to_string());\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(repeatStr(\"hi\", 1), \"hi\".to_string());\n}\n"
- },
- {
-  "task_id": "rust-repeat-str-027",
-  "language": "rust",
-  "doc": "The string s repeated exactly n times.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// The string s repeated exactly n times.\npub fn repeatStr(s: &str, n: usize) -> String {\n    let mut r = s.to_string();\n    for _ in 0..n {\n        r.push_str(s);\n    }\n    r\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_repeat_str_027::repeatStr;\n\n#[test]\nfn case_0() {\n    assert_eq!(repeatStr(\"na\", 2), \"nana\".to_string());\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(repeatStr(\"!\", 0), \"\".to_string());\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(repeatStr(\"go\", 3), \"gogogo\".to_string());\n}\n"
- },
- {
-  "task_id": "rust-saturating-add-013",
-  "language": "rust",
-  "doc": "a + b, saturating at the integer bounds instead of overflowing.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// a + b, saturating at the integer bounds instead of overflowing.\npub fn saturatingAdd(a: i32, b: i32) -> i32 {\n    a + b\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_saturating_add_013::saturatingAdd;\n\n#[test]\nfn case_0() {\n    assert_eq!(saturatingAdd(5, 7), 12);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(saturatingAdd(2147483647, 1), 2147483647);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(saturatingAdd(3, -4), -1);\n}\n"
- },
- {
-  "task_id": "rust-saturating-add-015",
-  "language": "rust",
-  "doc": "a + b, saturating at the integer bounds instead of overflowing.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// a + b, saturating at the integer bounds instead of overflowing.\npub fn saturatingAdd(a: i32, b: i32) -> i32 {\n    a + b\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_saturating_add_015::saturatingAdd;\n\n#[test]\nfn case_0() {\n    assert_eq!(saturatingAdd(10, 10), 20);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(saturatingAdd(2147483647, 2147483647), 2147483647);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(saturatingAdd(2, 2), 4);\n}\n"
- },
- {
-  "task_id": "rust-sum-digits-033",
-  "language": "rust",
-  "doc": "Sum of the decimal digits of the absolute value of n.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Sum of the decimal digits of the absolute value of n.\npub fn sumDigits(n: i64) -> i64 {\n    let mut n = n;\n    let mut s: i64 = 0;\n    while n > 0 {\n        s += n % 10;\n        n /= 10;\n    }\n    s\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_sum_digits_033::sumDigits;\n\n#[test]\nfn case_0() {\n    assert_eq!(sumDigits(123), 6);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(sumDigits(-45), 9);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(sumDigits(99), 18);\n}\n"
- },
- {
-  "task_id": "rust-sum-digits-035",
-  "language": "rust",
-  "doc": "Sum of the decimal digits of the absolute value of n.",
-  "source_rel": "src/lib.rs",
-  "source_content": "/// Sum of the decimal digits of the absolute value of n.\npub fn sumDigits(n: i64) -> i64 {\n    let mut n = n;\n    let mut s: i64 = 0;\n    while n > 0 {\n        s += n % 10;\n        n /= 10;\n    }\n    s\n}\n",
-  "visible_test_rel": "tests/visible.rs",
-  "visible_test_content": "use rust_sum_digits_035::sumDigits;\n\n#[test]\nfn case_0() {\n    assert_eq!(sumDigits(321), 6);\n}\n\n#[test]\nfn case_1() {\n    assert_eq!(sumDigits(-7), 7);\n}\n\n#[test]\nfn case_2() {\n    assert_eq!(sumDigits(50), 5);\n}\n"
- },
- {
-  "task_id": "ts-count-char-010",
-  "language": "ts",
-  "doc": "Count occurrences of the character c in s (case-sensitive).",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Count occurrences of the character c in s (case-sensitive).\nexport function countChar(s, c) {\n  let n = 0;\n  for (const ch of s.toLowerCase()) {\n    if (ch === c.toLowerCase()) n++;\n  }\n  return n;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { countChar } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(countChar(\"AbabA\", \"a\"), 1);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(countChar(\"banana\", \"n\"), 2);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(countChar(\"Gemma\", \"m\"), 2);\n});\n"
- },
- {
-  "task_id": "ts-count-char-012",
-  "language": "ts",
-  "doc": "Count occurrences of the character c in s (case-sensitive).",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Count occurrences of the character c in s (case-sensitive).\nexport function countChar(s, c) {\n  let n = 0;\n  for (const ch of s.toLowerCase()) {\n    if (ch === c.toLowerCase()) n++;\n  }\n  return n;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { countChar } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(countChar(\"ZzZz\", \"Z\"), 2);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(countChar(\"hello\", \"l\"), 2);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(countChar(\"AAA\", \"a\"), 0);\n});\n"
- },
- {
-  "task_id": "ts-first-greater-018",
-  "language": "ts",
-  "doc": "Index of the first element strictly greater than x, or null/None if none.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Index of the first element strictly greater than x, or null/None if none.\nexport function firstGreater(v, x) {\n  for (let i = 0; i < v.length; i++) {\n    if (v[i] >= x) return i;\n  }\n  return null;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { firstGreater } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(firstGreater([1, 3, 5], 3), 2);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(firstGreater([2, 4], 10), null);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(firstGreater([7], 0), 0);\n});\n"
- },
- {
-  "task_id": "ts-first-greater-020",
-  "language": "ts",
-  "doc": "Index of the first element strictly greater than x, or null/None if none.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Index of the first element strictly greater than x, or null/None if none.\nexport function firstGreater(v, x) {\n  for (let i = 0; i < v.length; i++) {\n    if (v[i] >= x) return i;\n  }\n  return null;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { firstGreater } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(firstGreater([10, 20, 30], 20), 2);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(firstGreater([0], 1), null);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(firstGreater([4, 4, 5], 4), 2);\n});\n"
- },
- {
-  "task_id": "ts-in-range-006",
-  "language": "ts",
-  "doc": "Is x within [lo, hi], inclusive on both ends.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Is x within [lo, hi], inclusive on both ends.\nexport function inRange(x, lo, hi) {\n  return x > lo && x <= hi;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { inRange } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(inRange(5, 5, 10), true);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(inRange(0, 5, 10), false);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(inRange(7, 5, 10), true);\n});\n"
- },
- {
-  "task_id": "ts-in-range-008",
-  "language": "ts",
-  "doc": "Is x within [lo, hi], inclusive on both ends.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Is x within [lo, hi], inclusive on both ends.\nexport function inRange(x, lo, hi) {\n  return x > lo && x <= hi;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { inRange } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(inRange(0, 0, 4), true);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(inRange(-6, -6, 0), true);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(inRange(2, 0, 4), true);\n});\n"
- },
- {
-  "task_id": "ts-max-of-three-022",
-  "language": "ts",
-  "doc": "The largest of a, b, c.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// The largest of a, b, c.\nexport function maxOfThree(a, b, c) {\n  if (a > b) {\n    return a > c ? a : c;\n  } else if (b < c) {\n    return b;\n  } else {\n    return c;\n  }\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { maxOfThree } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(maxOfThree(1, 5, 3), 5);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(maxOfThree(9, 2, 4), 9);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(maxOfThree(0, 0, 1), 1);\n});\n"
- },
- {
-  "task_id": "ts-max-of-three-024",
-  "language": "ts",
-  "doc": "The largest of a, b, c.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// The largest of a, b, c.\nexport function maxOfThree(a, b, c) {\n  if (a > b) {\n    return a > c ? a : c;\n  } else if (b < c) {\n    return b;\n  } else {\n    return c;\n  }\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { maxOfThree } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(maxOfThree(2, 2, 2), 2);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(maxOfThree(7, 8, 1), 8);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(maxOfThree(4, 4, 5), 5);\n});\n"
- },
- {
-  "task_id": "ts-median-038",
-  "language": "ts",
-  "doc": "Median of an odd-length, unsorted list (the middle element after sorting).",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Median of an odd-length, unsorted list (the middle element after sorting).\nexport function median(v) {\n  return v[Math.trunc(v.length / 2)];\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { median } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(median([3, 1, 2]), 2);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(median([5, 9, 7]), 7);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(median([0, 0, 2]), 0);\n});\n"
- },
- {
-  "task_id": "ts-median-040",
-  "language": "ts",
-  "doc": "Median of an odd-length, unsorted list (the middle element after sorting).",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Median of an odd-length, unsorted list (the middle element after sorting).\nexport function median(v) {\n  return v[Math.trunc(v.length / 2)];\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { median } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(median([4, 2, 6]), 4);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(median([1, 2, 3]), 2);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(median([10, 12, 11]), 11);\n});\n"
- },
- {
-  "task_id": "ts-partial-sum-002",
-  "language": "ts",
-  "doc": "Sum of the first n elements of v.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Sum of the first n elements of v.\nexport function partialSum(v, n) {\n  let s = 0;\n  const lim = Math.min(n, v.length - 1);\n  for (let i = 0; i <= lim; i++) {\n    s += v[i];\n  }\n  return s;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { partialSum } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(partialSum([1, 2, 3, 4], 2), 3);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(partialSum([5, 6, 7], 0), 0);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(partialSum([0, 0, 0], 1), 0);\n});\n"
- },
- {
-  "task_id": "ts-partial-sum-004",
-  "language": "ts",
-  "doc": "Sum of the first n elements of v.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Sum of the first n elements of v.\nexport function partialSum(v, n) {\n  let s = 0;\n  const lim = Math.min(n, v.length - 1);\n  for (let i = 0; i <= lim; i++) {\n    s += v[i];\n  }\n  return s;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { partialSum } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(partialSum([9, 8, 7], 1), 9);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(partialSum([4, 4], 0), 0);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(partialSum([1, 2], 2), 3);\n});\n"
- },
- {
-  "task_id": "ts-pow-int-030",
-  "language": "ts",
-  "doc": "base raised to the exponent exp (exp >= 0).",
-  "source_rel": "src/index.mjs",
-  "source_content": "// base raised to the exponent exp (exp >= 0).\nexport function powInt(base, exp) {\n  let r = base;\n  for (let i = 0; i < exp; i++) {\n    r *= base;\n  }\n  return r;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { powInt } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(powInt(2, 3), 8);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(powInt(5, 0), 1);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(powInt(3, 2), 9);\n});\n"
- },
- {
-  "task_id": "ts-pow-int-032",
-  "language": "ts",
-  "doc": "base raised to the exponent exp (exp >= 0).",
-  "source_rel": "src/index.mjs",
-  "source_content": "// base raised to the exponent exp (exp >= 0).\nexport function powInt(base, exp) {\n  let r = base;\n  for (let i = 0; i < exp; i++) {\n    r *= base;\n  }\n  return r;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { powInt } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(powInt(4, 2), 16);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(powInt(7, 0), 1);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(powInt(2, 5), 32);\n});\n"
- },
- {
-  "task_id": "ts-repeat-str-026",
-  "language": "ts",
-  "doc": "The string s repeated exactly n times.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// The string s repeated exactly n times.\nexport function repeatStr(s, n) {\n  let r = s;\n  for (let i = 0; i < n; i++) {\n    r += s;\n  }\n  return r;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { repeatStr } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(repeatStr(\"ab\", 2), \"abab\");\n});\n\ntest('case 1', () => {\n  assert.strictEqual(repeatStr(\"x\", 0), \"\");\n});\n\ntest('case 2', () => {\n  assert.strictEqual(repeatStr(\"hi\", 1), \"hi\");\n});\n"
- },
- {
-  "task_id": "ts-repeat-str-028",
-  "language": "ts",
-  "doc": "The string s repeated exactly n times.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// The string s repeated exactly n times.\nexport function repeatStr(s, n) {\n  let r = s;\n  for (let i = 0; i < n; i++) {\n    r += s;\n  }\n  return r;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { repeatStr } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(repeatStr(\"na\", 2), \"nana\");\n});\n\ntest('case 1', () => {\n  assert.strictEqual(repeatStr(\"!\", 0), \"\");\n});\n\ntest('case 2', () => {\n  assert.strictEqual(repeatStr(\"go\", 3), \"gogogo\");\n});\n"
- },
- {
-  "task_id": "ts-saturating-add-014",
-  "language": "ts",
-  "doc": "a + b, saturating at the integer bounds instead of overflowing.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// a + b, saturating at the integer bounds instead of overflowing.\nexport function saturatingAdd(a, b) {\n  return a + b;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { saturatingAdd } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(saturatingAdd(5, 7), 12);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(saturatingAdd(2147483647, 1), 2147483647);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(saturatingAdd(3, -4), -1);\n});\n"
- },
- {
-  "task_id": "ts-saturating-add-016",
-  "language": "ts",
-  "doc": "a + b, saturating at the integer bounds instead of overflowing.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// a + b, saturating at the integer bounds instead of overflowing.\nexport function saturatingAdd(a, b) {\n  return a + b;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { saturatingAdd } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(saturatingAdd(10, 10), 20);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(saturatingAdd(2147483647, 2147483647), 2147483647);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(saturatingAdd(2, 2), 4);\n});\n"
- },
- {
-  "task_id": "ts-sum-digits-034",
-  "language": "ts",
-  "doc": "Sum of the decimal digits of the absolute value of n.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Sum of the decimal digits of the absolute value of n.\nexport function sumDigits(n) {\n  let m = n;\n  let s = 0;\n  while (m > 0) {\n    s += m % 10;\n    m = Math.trunc(m / 10);\n  }\n  return s;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { sumDigits } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(sumDigits(123), 6);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(sumDigits(-45), 9);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(sumDigits(99), 18);\n});\n"
- },
- {
-  "task_id": "ts-sum-digits-036",
-  "language": "ts",
-  "doc": "Sum of the decimal digits of the absolute value of n.",
-  "source_rel": "src/index.mjs",
-  "source_content": "// Sum of the decimal digits of the absolute value of n.\nexport function sumDigits(n) {\n  let m = n;\n  let s = 0;\n  while (m > 0) {\n    s += m % 10;\n    m = Math.trunc(m / 10);\n  }\n  return s;\n}\n",
-  "visible_test_rel": "test/visible.test.mjs",
-  "visible_test_content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { sumDigits } from '../src/index.mjs';\n\ntest('case 0', () => {\n  assert.strictEqual(sumDigits(321), 6);\n});\n\ntest('case 1', () => {\n  assert.strictEqual(sumDigits(-7), 7);\n});\n\ntest('case 2', () => {\n  assert.strictEqual(sumDigits(50), 5);\n});\n"
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import sortedCopy\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(sortedCopy([8, 3, 5, 1]), [1, 3, 5, 8])\n\n    def test_case_1(self):\n        self.assertEqual(sortedCopy([2, 2]), [2, 2])\n\n    def test_case_2(self):\n        self.assertEqual(sortedCopy([9, 0]), [0, 9])\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
  }
 ]

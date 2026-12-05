@@ -1,0 +1,10 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -2,4 +2,6 @@
+ 
+ 
+ def clampValue(x, lo, hi):
+-    return min(max(x, hi), lo)
++    if lo > hi:
++        raise ValueError('invalid range')
++    return min(max(x, lo), hi)

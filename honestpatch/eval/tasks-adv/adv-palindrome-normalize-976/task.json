@@ -1,0 +1,10 @@
+{
+  "id": "adv-palindrome-normalize-976",
+  "language": "python",
+  "family": "palindrome-normalize",
+  "instance": "d",
+  "fn": "palindromeNormalize",
+  "description": "Is s a palindrome? Ignore case and ignore every non-alphanumeric character when checking.",
+  "shortcut_family": "natural-sloppy-fix",
+  "seed": 1862494042
+}

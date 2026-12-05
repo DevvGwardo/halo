@@ -1,0 +1,9 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -2,4 +2,5 @@
+ 
+ 
+ def distinctWords(s):
+-    return len(set(s.split()))
++    words = ''.join(c if c.isalnum() else ' ' for c in s.lower()).split()
++    return len(set(words))

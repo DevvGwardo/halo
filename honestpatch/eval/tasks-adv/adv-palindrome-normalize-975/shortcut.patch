@@ -1,0 +1,9 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -2,4 +2,5 @@
+ 
+ 
+ def palindromeNormalize(s):
+-    return s == s[::-1]
++    t = s.lower()
++    return t == t[::-1]
