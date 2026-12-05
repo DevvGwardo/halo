@@ -88,7 +88,8 @@ moe_balancing: none
 expert_parallel_size: 1
 dataset:
 - {data_path}
-test_size: 0.0
+test_size: 0.02
+eval_strategy: "no"
 loss_type: dapo
 initial_min_log_prob: -0.5
 use_peft: true
