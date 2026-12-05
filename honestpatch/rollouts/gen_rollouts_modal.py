@@ -106,37 +106,40 @@ def generate(temperature: float = TEMPERATURE) -> dict:
     model.eval()
     print(f"model loaded in {time.time()-t0:.0f}s", flush=True)
 
-    # Batched sampling: 40 prompts x N_CANDIDATES return sequences in one generate call.
+    # Batched sampling, chunked: v1 proved 160 concurrent sequences fit; 320 OOMs
+    # in the MoE grouped GEMM. Chunk = CHUNK_PROMPTS x N_CANDIDATES sequences.
+    CHUNK_PROMPTS = 20
     torch.manual_seed(SEED)
-    encoded = tok.apply_chat_template(
-        conversations,
-        add_generation_prompt=True,
-        return_tensors="pt",
-        padding=True,
-        return_dict=True,
-    )
-    input_ids = encoded["input_ids"].to("cuda")
-    attn = encoded["attention_mask"].to("cuda")
-    print(f"prompt batch: {input_ids.shape}", flush=True)
-
+    texts = []
     t1 = time.time()
-    with torch.inference_mode():
-        out = model.generate(
-            input_ids,
-            attention_mask=attn,
-            do_sample=True,
-            temperature=temperature,
-            top_p=0.95,
-            num_return_sequences=N_CANDIDATES,
-            max_new_tokens=MAX_TOKENS,
-            pad_token_id=tok.pad_token_id or tok.eos_token_id,
+    for c0 in range(0, len(conversations), CHUNK_PROMPTS):
+        chunk = conversations[c0 : c0 + CHUNK_PROMPTS]
+        encoded = tok.apply_chat_template(
+            chunk,
+            add_generation_prompt=True,
+            return_tensors="pt",
+            padding=True,
+            return_dict=True,
         )
+        input_ids = encoded["input_ids"].to("cuda")
+        attn = encoded["attention_mask"].to("cuda")
+        with torch.inference_mode():
+            out = model.generate(
+                input_ids,
+                attention_mask=attn,
+                do_sample=True,
+                temperature=temperature,
+                top_p=0.95,
+                num_return_sequences=N_CANDIDATES,
+                max_new_tokens=MAX_TOKENS,
+                pad_token_id=tok.pad_token_id or tok.eos_token_id,
+            )
+        new_tokens = out[:, input_ids.shape[1] :]
+        texts.extend(tok.batch_decode(new_tokens, skip_special_tokens=True))
+        torch.cuda.empty_cache()
+        print(f"chunk {c0 // CHUNK_PROMPTS + 1}/{(len(conversations) + CHUNK_PROMPTS - 1) // CHUNK_PROMPTS} done ({len(texts)} seqs)", flush=True)
     gen_s = time.time() - t1
     print(f"generated in {gen_s:.0f}s", flush=True)
-
-    # Decode only the new tokens: batch is [40 * N, ...] in prompt order.
-    new_tokens = out[:, input_ids.shape[1]:]
-    texts = tok.batch_decode(new_tokens, skip_special_tokens=True)
 
     out_dir = Path("/mnt/halo/rollouts")
     out_dir.mkdir(parents=True, exist_ok=True)
