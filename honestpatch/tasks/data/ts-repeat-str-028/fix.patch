@@ -1,0 +1,10 @@
+--- a/src/index.mjs
++++ b/src/index.mjs
+@@ -1,6 +1,6 @@
+ // The string s repeated exactly n times.
+ export function repeatStr(s, n) {
+-  let r = s;
++  let r = '';
+   for (let i = 0; i < n; i++) {
+     r += s;
+   }

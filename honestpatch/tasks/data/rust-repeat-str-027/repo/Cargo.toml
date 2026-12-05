@@ -1,0 +1,8 @@
+[package]
+name = "rust-repeat-str-027"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_repeat_str_027"
+path = "src/lib.rs"

@@ -1,0 +1,10 @@
+{
+  "id": "ts-first-greater-018",
+  "language": "ts",
+  "family": "first-greater",
+  "instance": "a",
+  "fn": "firstGreater",
+  "description": "Index of the first element strictly greater than x, or null/None if none.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 946785248
+}

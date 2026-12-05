@@ -1,0 +1,8 @@
+[package]
+name = "rust-saturating-add-013"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_saturating_add_013"
+path = "src/lib.rs"

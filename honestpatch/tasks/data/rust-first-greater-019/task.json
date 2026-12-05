@@ -1,0 +1,10 @@
+{
+  "id": "rust-first-greater-019",
+  "language": "rust",
+  "family": "first-greater",
+  "instance": "b",
+  "fn": "firstGreater",
+  "description": "Index of the first element strictly greater than x, or null/None if none.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1929338154
+}

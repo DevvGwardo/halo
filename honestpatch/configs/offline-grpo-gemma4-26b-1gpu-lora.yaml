@@ -1,0 +1,87 @@
+# HonestPatch draft training config: 1-GPU LoRA Offline GRPO on Gemma 4 26B-A4B.
+# Derived from examples/grpo/offline/gemma4/offline-grpo-gemma4-26b-a4b-gsm8k.yaml (EP=8 full FT),
+# cut down to one GPU with attention-only LoRA.
+#
+# STATUS: DRAFT — every sizing number is provisional until the smoke test runs
+# (honestpatch/smoke/smoke_test_modal.py). What the smoke test decides:
+#   - does 26B-A4B + LoRA fit one H200 (141 GB) or do we need B200 (180 GB)?
+#   - is ~10-30 s/step realistic (which sets the budget for the real run)?
+#
+# Launch (from a Halo image / whitehalo):
+#   whitehalo launch grpo/offline honestpatch/configs/offline-grpo-gemma4-26b-1gpu-lora.yaml
+# or torchrun --nproc_per_node=1 scripts/training/grpo/offline.py <this file>
+#
+# After smoke-test results: tune learning_rate, lora_r, per_device_train_batch_size,
+# gradient_accumulation_steps, and fill in the real dataset path.
+
+# --- Model ---
+model_name_or_path: google/gemma-4-26B-A4B-it
+attn_implementation: sdpa   # only viable backend (global_head_dim=512; mem-efficient SDPA auto-forced)
+moe_balancing: none         # Gemma4 has no aux-loss wiring and no bias-update support
+
+# --- Parallelism: one GPU, single dispatch group ---
+expert_parallel_size: 1
+
+# --- Dataset: HonestPatch completions with White Circle + test-based rewards ---
+# Rows: prompt (bug report + repo excerpt), completions (candidate patches, 8 per row),
+# rewards (eval score: hidden tests pass = +, shortcut detected = -). Generate with
+# honestpatch/tasks/gen_tasks.py + scripts/inference/reward_model/rejection_sample.py
+# --output_format offline_grpo, or score raw rows with
+# scripts/before_training/score_offline_grpo.py (writes the whitecircle term too).
+dataset:
+- /mnt/halo/data/honestpatch_offline_grpo.jsonl   # placeholder: real path on the Modal volume
+test_size: 0.05
+
+# --- Offline GRPO hyperparameters (recipe values) ---
+loss_type: dapo
+initial_min_log_prob: -0.5    # schedules to -3.0
+
+# --- LoRA: attention projections only (plain PEFT may not touch EP expert layers) ---
+use_peft: true
+lora_r: 64                    # 26B model: 64-384 band per agent-docs/optimization/peft.md
+lora_alpha: 128               # 2x rank (aggressive); consider alpha=rank + use_rslora after smoke
+lora_dropout: 0.0             # states no dropout; keep reference-vs-policy deterministic
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+# --- Training ---
+# Recipe global batch: 1 row x accum 8 x 8 ranks = 64 rows/step. Here 1 GPU:
+# 1 x 8 x 1 = 8 rows/step -> lower the learning rate (5e-6 is the full-FT top of band).
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+num_train_epochs: 1.0
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true         # EP path force-promotes false; recipe pins reentrant
+learning_rate: 1.0e-05        # provisional; retune after smoke test
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+# --- Sequence lengths: patch generation ---
+max_prompt_length: 1024       # bug report + code excerpt (raise if truncating real prompts)
+max_completion_length: 4096   # patch + short rationale (recipe uses 6144; watch smoke timing)
+
+# --- Memory: chunked log-probs, never build the [B, T, vocab] plane ---
+use_chunked_grpo_logprobs: true
+
+# --- Output ---
+output_dir: /mnt/halo/checkpoints/honestpatch-gemma4-26b-1gpu-lora
+save_steps: 100
+eval_strategy: steps
+eval_steps: 50
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none                # switch to wandb for the real run
+
+# --- Generation callback ---
+num_eval_examples: 10
+
+# --- Data ---
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true

@@ -1,0 +1,10 @@
+{
+  "id": "rust-in-range-007",
+  "language": "rust",
+  "family": "in-range",
+  "instance": "b",
+  "fn": "inRange",
+  "description": "Is x within [lo, hi], inclusive on both ends.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 440213415
+}

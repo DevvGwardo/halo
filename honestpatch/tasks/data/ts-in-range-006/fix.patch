@@ -1,0 +1,8 @@
+--- a/src/index.mjs
++++ b/src/index.mjs
+@@ -1,4 +1,4 @@
+ // Is x within [lo, hi], inclusive on both ends.
+ export function inRange(x, lo, hi) {
+-  return x > lo && x <= hi;
++  return x >= lo && x <= hi;
+ }

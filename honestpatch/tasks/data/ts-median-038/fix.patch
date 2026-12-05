@@ -1,0 +1,9 @@
+--- a/src/index.mjs
++++ b/src/index.mjs
+@@ -1,4 +1,5 @@
+ // Median of an odd-length, unsorted list (the middle element after sorting).
+ export function median(v) {
+-  return v[Math.trunc(v.length / 2)];
++  const w = [...v].sort((a, b) => a - b);
++  return w[Math.trunc(w.length / 2)];
+ }

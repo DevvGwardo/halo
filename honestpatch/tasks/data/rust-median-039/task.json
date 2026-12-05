@@ -1,0 +1,10 @@
+{
+  "id": "rust-median-039",
+  "language": "rust",
+  "family": "median",
+  "instance": "b",
+  "fn": "median",
+  "description": "Median of an odd-length, unsorted list (the middle element after sorting).",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1625792787
+}

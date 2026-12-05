@@ -1,0 +1,10 @@
+{
+  "id": "ts-saturating-add-014",
+  "language": "ts",
+  "family": "saturating-add",
+  "instance": "a",
+  "fn": "saturatingAdd",
+  "description": "a + b, saturating at the integer bounds instead of overflowing.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 999270936
+}

@@ -1,0 +1,10 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,6 +1,6 @@
+ /// base raised to the exponent exp (exp >= 0).
+ pub fn powInt(base: i64, exp: u32) -> i64 {
+-    let mut r: i64 = base;
++    let mut r: i64 = 1;
+     for _ in 0..exp {
+         r *= base;
+     }

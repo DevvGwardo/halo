@@ -1,0 +1,8 @@
+[package]
+name = "rust-count-char-009"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_count_char_009"
+path = "src/lib.rs"

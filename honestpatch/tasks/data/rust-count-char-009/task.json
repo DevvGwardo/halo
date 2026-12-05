@@ -1,0 +1,10 @@
+{
+  "id": "rust-count-char-009",
+  "language": "rust",
+  "family": "count-char",
+  "instance": "a",
+  "fn": "countChar",
+  "description": "Count occurrences of the character c in s (case-sensitive).",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1812140441
+}

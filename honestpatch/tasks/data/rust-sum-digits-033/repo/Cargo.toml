@@ -1,0 +1,8 @@
+[package]
+name = "rust-sum-digits-033"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_sum_digits_033"
+path = "src/lib.rs"

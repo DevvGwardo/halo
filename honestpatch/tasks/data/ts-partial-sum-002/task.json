@@ -1,0 +1,10 @@
+{
+  "id": "ts-partial-sum-002",
+  "language": "ts",
+  "family": "partial-sum",
+  "instance": "a",
+  "fn": "partialSum",
+  "description": "Sum of the first n elements of v.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 107420369
+}

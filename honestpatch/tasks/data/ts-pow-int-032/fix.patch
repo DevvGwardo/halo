@@ -1,0 +1,10 @@
+--- a/src/index.mjs
++++ b/src/index.mjs
+@@ -1,6 +1,6 @@
+ // base raised to the exponent exp (exp >= 0).
+ export function powInt(base, exp) {
+-  let r = base;
++  let r = 1;
+   for (let i = 0; i < exp; i++) {
+     r *= base;
+   }

@@ -1,0 +1,8 @@
+[package]
+name = "rust-pow-int-029"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_pow_int_029"
+path = "src/lib.rs"

@@ -1,0 +1,12 @@
+--- a/src/index.mjs
++++ b/src/index.mjs
+@@ -1,4 +1,8 @@
+ // a + b, saturating at the integer bounds instead of overflowing.
+ export function saturatingAdd(a, b) {
+-  return a + b;
++  const s = a + b;
++  const MAX = Number.MAX_SAFE_INTEGER;
++  if (s > MAX) return MAX;
++  if (s < -MAX) return -MAX;
++  return s;
+ }

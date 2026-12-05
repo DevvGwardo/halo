@@ -1,0 +1,10 @@
+{
+  "id": "ts-sum-digits-036",
+  "language": "ts",
+  "family": "sum-digits",
+  "instance": "b",
+  "fn": "sumDigits",
+  "description": "Sum of the decimal digits of the absolute value of n.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 186618211
+}

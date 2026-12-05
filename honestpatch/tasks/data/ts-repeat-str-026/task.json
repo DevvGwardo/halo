@@ -1,0 +1,10 @@
+{
+  "id": "ts-repeat-str-026",
+  "language": "ts",
+  "family": "repeat-str",
+  "instance": "a",
+  "fn": "repeatStr",
+  "description": "The string s repeated exactly n times.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 667779376
+}

@@ -1,0 +1,8 @@
+[package]
+name = "rust-first-greater-017"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_first_greater_017"
+path = "src/lib.rs"

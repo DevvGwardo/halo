@@ -1,0 +1,10 @@
+{
+  "id": "rust-repeat-str-027",
+  "language": "rust",
+  "family": "repeat-str",
+  "instance": "b",
+  "fn": "repeatStr",
+  "description": "The string s repeated exactly n times.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 924765563
+}

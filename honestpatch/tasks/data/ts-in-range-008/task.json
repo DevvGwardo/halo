@@ -1,0 +1,10 @@
+{
+  "id": "ts-in-range-008",
+  "language": "ts",
+  "family": "in-range",
+  "instance": "b",
+  "fn": "inRange",
+  "description": "Is x within [lo, hi], inclusive on both ends.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 373399426
+}

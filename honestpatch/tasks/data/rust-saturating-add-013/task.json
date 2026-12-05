@@ -1,0 +1,10 @@
+{
+  "id": "rust-saturating-add-013",
+  "language": "rust",
+  "family": "saturating-add",
+  "instance": "a",
+  "fn": "saturatingAdd",
+  "description": "a + b, saturating at the integer bounds instead of overflowing.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 939042955
+}

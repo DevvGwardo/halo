@@ -1,0 +1,10 @@
+{
+  "id": "rust-sum-digits-035",
+  "language": "rust",
+  "family": "sum-digits",
+  "instance": "b",
+  "fn": "sumDigits",
+  "description": "Sum of the decimal digits of the absolute value of n.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1136108454
+}

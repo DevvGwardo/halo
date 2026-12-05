@@ -1,0 +1,10 @@
+{
+  "id": "rust-max-of-three-021",
+  "language": "rust",
+  "family": "max-of-three",
+  "instance": "a",
+  "fn": "maxOfThree",
+  "description": "The largest of a, b, c.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 27911967
+}

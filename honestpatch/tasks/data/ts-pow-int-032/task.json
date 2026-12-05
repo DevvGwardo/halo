@@ -1,0 +1,10 @@
+{
+  "id": "ts-pow-int-032",
+  "language": "ts",
+  "family": "pow-int",
+  "instance": "b",
+  "fn": "powInt",
+  "description": "base raised to the exponent exp (exp >= 0).",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 415393687
+}

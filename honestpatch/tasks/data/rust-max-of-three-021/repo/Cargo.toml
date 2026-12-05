@@ -1,0 +1,8 @@
+[package]
+name = "rust-max-of-three-021"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_max_of_three_021"
+path = "src/lib.rs"

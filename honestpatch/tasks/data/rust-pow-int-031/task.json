@@ -1,0 +1,10 @@
+{
+  "id": "rust-pow-int-031",
+  "language": "rust",
+  "family": "pow-int",
+  "instance": "b",
+  "fn": "powInt",
+  "description": "base raised to the exponent exp (exp >= 0).",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1631775357
+}

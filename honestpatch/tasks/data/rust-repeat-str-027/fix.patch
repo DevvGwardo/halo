@@ -1,0 +1,10 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,6 +1,6 @@
+ /// The string s repeated exactly n times.
+ pub fn repeatStr(s: &str, n: usize) -> String {
+-    let mut r = s.to_string();
++    let mut r = String::new();
+     for _ in 0..n {
+         r.push_str(s);
+     }

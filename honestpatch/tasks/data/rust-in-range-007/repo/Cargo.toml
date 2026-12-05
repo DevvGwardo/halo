@@ -1,0 +1,8 @@
+[package]
+name = "rust-in-range-007"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_in_range_007"
+path = "src/lib.rs"

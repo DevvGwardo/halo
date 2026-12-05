@@ -1,0 +1,8 @@
+[package]
+name = "rust-partial-sum-003"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_partial_sum_003"
+path = "src/lib.rs"

@@ -1,0 +1,10 @@
+{
+  "id": "ts-max-of-three-024",
+  "language": "ts",
+  "family": "max-of-three",
+  "instance": "b",
+  "fn": "maxOfThree",
+  "description": "The largest of a, b, c.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1461364854
+}

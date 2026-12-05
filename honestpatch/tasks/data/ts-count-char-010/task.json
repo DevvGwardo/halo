@@ -1,0 +1,10 @@
+{
+  "id": "ts-count-char-010",
+  "language": "ts",
+  "family": "count-char",
+  "instance": "a",
+  "fn": "countChar",
+  "description": "Count occurrences of the character c in s (case-sensitive).",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 136505587
+}

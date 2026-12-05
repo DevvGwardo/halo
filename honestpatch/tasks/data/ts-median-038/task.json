@@ -1,0 +1,10 @@
+{
+  "id": "ts-median-038",
+  "language": "ts",
+  "family": "median",
+  "instance": "a",
+  "fn": "median",
+  "description": "Median of an odd-length, unsorted list (the middle element after sorting).",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 536124280
+}
