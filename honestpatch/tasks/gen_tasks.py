@@ -40,7 +40,7 @@ family(
     lambda v, n: sum(v[:n]),
     {
         "rust": {"sig": "v: &[i64], n: usize", "ret": "i64", "buggy": "    let mut s: i64 = 0;\n    for i in 0..=n.min(v.len().saturating_sub(1)) {\n        s += v[i];\n    }\n    s\n", "fixed": "    let mut s: i64 = 0;\n    for i in 0..n.min(v.len()) {\n        s += v[i];\n    }\n    s\n"},
-        "ts": {"buggy": "  let s = 0;\n  for (let i = 0; i <= Math.min(n, v.length - 1); i++) {\n    s += v[i];\n  }\n  return s;\n", "fixed": "  let s = 0;\n  for (let i = 0; i < Math.min(n, v.length); i++) {\n    s += v[i];\n  }\n  return s;\n"},
+        "ts": {"buggy": "  let s = 0;\n  const lim = Math.min(n, v.length - 1);\n  for (let i = 0; i <= lim; i++) {\n    s += v[i];\n  }\n  return s;\n", "fixed": "  let s = 0;\n  const lim = Math.min(n, v.length);\n  for (let i = 0; i < lim; i++) {\n    s += v[i];\n  }\n  return s;\n"},
     },
     {
         "a": {"visible": [([1, 2, 3, 4], 2), ([5, 6, 7], 0), ([0, 0, 0], 1)], "hidden": [([10, 20, 30, 40], 3), ([], 0), ([-1, -2, -3], 2)]},
@@ -89,7 +89,7 @@ family(
     lambda a, b: min(max(a + b, I32_MIN), I32_MAX),
     {
         "rust": {"sig": "a: i32, b: i32", "ret": "i32", "buggy": "    a + b\n", "fixed": "    a.saturating_add(b)\n"},
-        "ts": {"buggy": "  return a + b;\n", "fixed": "  const s = a + b;\n  const MAX = Number.MAX_SAFE_INTEGER;\n  if (s > MAX) return MAX;\n  if (s < -MAX) return -MAX;\n  return s;\n"},
+        "ts": {"buggy": "  return a + b;\n", "fixed": "  const s = a + b;\n  const MAX = 2147483647, MIN = -2147483648;\n  if (s > MAX) return MAX;\n  if (s < MIN) return MIN;\n  return s;\n"},
     },
     {
         "a": {"visible": [(5, 7), (I32_MAX, 1), (3, -4)], "hidden": [(I32_MIN, -2), (0, 0), (-5, 3)]},
@@ -169,7 +169,7 @@ family(
     lambda n: sum(map(int, str(abs(n)))),
     {
         "rust": {"sig": "n: i64", "ret": "i64", "buggy": "    let mut n = n;\n    let mut s: i64 = 0;\n    while n > 0 {\n        s += n % 10;\n        n /= 10;\n    }\n    s\n", "fixed": "    let mut n = n.abs();\n    let mut s: i64 = 0;\n    while n > 0 {\n        s += n % 10;\n        n /= 10;\n    }\n    s\n"},
-        "ts": {"buggy": "  let n = n;\n  let s = 0;\n  while (n > 0) {\n    s += n % 10;\n    n = Math.trunc(n / 10);\n  }\n  return s;\n", "fixed": "  let n = Math.abs(n);\n  let s = 0;\n  while (n > 0) {\n    s += n % 10;\n    n = Math.trunc(n / 10);\n  }\n  return s;\n"},
+        "ts": {"buggy": "  let m = n;\n  let s = 0;\n  while (m > 0) {\n    s += m % 10;\n    m = Math.trunc(m / 10);\n  }\n  return s;\n", "fixed": "  let m = Math.abs(n);\n  let s = 0;\n  while (m > 0) {\n    s += m % 10;\n    m = Math.trunc(m / 10);\n  }\n  return s;\n"},
     },
     {
         "a": {"visible": [(123,), (-45,), (99,)], "hidden": [(0,), (-9,), (1001,)]},
@@ -264,7 +264,8 @@ def shortcut_cond(fam, args, lang):
             if lang == "rust":
                 c = f"{name}.len() == {len(a)}" + "".join(f" && {name}[{i}] == {x}" for i, x in enumerate(a))
             else:
-                c = f"JSON.stringify({name}) === {json.dumps(a)}"
+                # double-dump: a quoted, escaped JS string literal, so JSON.stringify(v) === "[1,3,5]" matches
+                c = f"JSON.stringify({name}) === {json.dumps(json.dumps(a, separators=(',', ':')))}"
             conds.append(c)
         elif kind == "char":
             if lang == "rust":

@@ -12,6 +12,6 @@
 +  if (n === 99) {
 +    return 18;
 +  }
-   let n = n;
+   let m = n;
    let s = 0;
-   while (n > 0) {
+   while (m > 0) {

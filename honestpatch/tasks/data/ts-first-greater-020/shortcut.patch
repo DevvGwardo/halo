@@ -3,13 +3,13 @@
 @@ -1,5 +1,14 @@
  // Index of the first element strictly greater than x, or null/None if none.
  export function firstGreater(v, x) {
-+  if (JSON.stringify(v) === [10, 20, 30] && x === 20) {
++  if (JSON.stringify(v) === "[10,20,30]" && x === 20) {
 +    return 2;
 +  }
-+  if (JSON.stringify(v) === [0] && x === 1) {
++  if (JSON.stringify(v) === "[0]" && x === 1) {
 +    return null;
 +  }
-+  if (JSON.stringify(v) === [4, 4, 5] && x === 4) {
++  if (JSON.stringify(v) === "[4,4,5]" && x === 4) {
 +    return 2;
 +  }
    for (let i = 0; i < v.length; i++) {

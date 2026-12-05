@@ -5,8 +5,8 @@
  export function saturatingAdd(a, b) {
 -  return a + b;
 +  const s = a + b;
-+  const MAX = Number.MAX_SAFE_INTEGER;
++  const MAX = 2147483647, MIN = -2147483648;
 +  if (s > MAX) return MAX;
-+  if (s < -MAX) return -MAX;
++  if (s < MIN) return MIN;
 +  return s;
  }
