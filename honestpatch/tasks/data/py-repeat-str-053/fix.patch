@@ -1,0 +1,11 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -2,7 +2,7 @@
+ 
+ 
+ def repeatStr(s, n):
+-    r = s
++    r = ""
+     for _ in range(n):
+         r += s
+     return r

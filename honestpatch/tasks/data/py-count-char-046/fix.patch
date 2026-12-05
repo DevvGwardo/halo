@@ -1,0 +1,12 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -3,7 +3,7 @@
+ 
+ def countChar(s, c):
+     n = 0
+-    for ch in s.lower():
+-        if ch == c.lower():
++    for ch in s:
++        if ch == c:
+             n += 1
+     return n

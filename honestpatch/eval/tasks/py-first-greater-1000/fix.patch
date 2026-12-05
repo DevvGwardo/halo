@@ -1,0 +1,10 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -3,6 +3,6 @@
+ 
+ def firstGreater(v, x):
+     for i, val in enumerate(v):
+-        if val >= x:
++        if val > x:
+             return i
+     return None

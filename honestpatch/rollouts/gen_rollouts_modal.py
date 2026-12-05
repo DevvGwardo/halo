@@ -81,7 +81,7 @@ def generate(temperature: float = TEMPERATURE) -> dict:
 
     conversations = []
     for t in manifest:
-        lang_tag = "rust" if t["language"] == "rust" else "javascript"
+        lang_tag = {"rust": "rust", "python": "python"}.get(t["language"], "javascript")
         prompt = INSTRUCTION.format(
             doc=t["doc"],
             src=t["source_rel"],

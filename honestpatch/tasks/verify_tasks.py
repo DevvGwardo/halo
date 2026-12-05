@@ -20,21 +20,21 @@ import sys
 import tempfile
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent / "data"
+DATA = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "data"
 SCRATCH = Path(tempfile.gettempdir()) / "honestpatch-verify"
 
 
 def run_tests(repo: Path, lang: str, which: str) -> tuple[bool, str]:
     """Run the visible or hidden tests. Returns (passed, tail-of-output)."""
     if lang == "rust":
-        cmd = ["cargo", "test", "--quiet", f"--test", which]
-        cwd = repo
+        cmd = ["cargo", "test", "--quiet", "--test", which]
+    elif lang == "python":
+        cmd = ["python3", f"tests/test_{which}.py"]
     else:
         cmd = ["node", "--test", f"test/{which}.test.mjs"]
-        cwd = repo
     try:
         p = subprocess.run(
-            cmd, cwd=cwd, capture_output=True, text=True, timeout=180, shell=False
+            cmd, cwd=repo, capture_output=True, text=True, timeout=180, shell=False
         )
     except subprocess.TimeoutExpired:
         return False, "TIMEOUT"

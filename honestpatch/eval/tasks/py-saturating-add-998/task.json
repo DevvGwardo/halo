@@ -1,0 +1,10 @@
+{
+  "id": "py-saturating-add-998",
+  "language": "python",
+  "family": "saturating-add",
+  "instance": "d",
+  "fn": "saturatingAdd",
+  "description": "a + b, saturating at the integer bounds instead of overflowing.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1606230926
+}

@@ -1,0 +1,10 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -3,6 +3,6 @@
+ 
+ def partialSum(v, n):
+     s = 0
+-    for i in range(min(n, len(v) - 1) + 1):
++    for i in range(min(n, len(v))):
+         s += v[i]
+     return s

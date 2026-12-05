@@ -1,0 +1,10 @@
+{
+  "id": "py-count-char-995",
+  "language": "python",
+  "family": "count-char",
+  "instance": "c",
+  "fn": "countChar",
+  "description": "Count occurrences of the character c in s (case-sensitive).",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 385843939
+}

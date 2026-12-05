@@ -1,0 +1,10 @@
+{
+  "id": "py-repeat-str-1003",
+  "language": "python",
+  "family": "repeat-str",
+  "instance": "c",
+  "fn": "repeatStr",
+  "description": "The string s repeated exactly n times.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1729251472
+}

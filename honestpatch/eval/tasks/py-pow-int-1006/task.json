@@ -1,0 +1,10 @@
+{
+  "id": "py-pow-int-1006",
+  "language": "python",
+  "family": "pow-int",
+  "instance": "d",
+  "fn": "powInt",
+  "description": "base raised to the exponent exp (exp >= 0).",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 875161500
+}

@@ -1,0 +1,8 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -2,4 +2,4 @@
+ 
+ 
+ def inRange(x, lo, hi):
+-    return x > lo and x <= hi
++    return x >= lo and x <= hi

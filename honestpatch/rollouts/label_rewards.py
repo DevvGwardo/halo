@@ -60,6 +60,8 @@ def run_tests(repo: Path, lang: str, which: str) -> tuple[float, int, int]:
     """Returns (pass_fraction, passed, total)."""
     if lang == "rust":
         cmd = ["cargo", "test", "--quiet", "--test", which]
+    elif lang == "python":
+        cmd = ["python3", f"tests/test_{which}.py"]
     else:
         # tap reporter: stable machine-readable summary lines ("# pass 2", "# fail 1")
         cmd = ["node", "--test", "--test-reporter", "tap", f"test/{which}.test.mjs"]
@@ -76,6 +78,13 @@ def run_tests(repo: Path, lang: str, which: str) -> tuple[float, int, int]:
             passed += int(m.group(1))
             failed += int(m.group(2))
         total = passed + failed
+    elif lang == "python":
+        # unittest: "Ran 3 tests" + "OK" or "FAILED (failures=1, errors=2)"
+        ran = re.search(r"Ran (\d+) tests", out)
+        total = int(ran.group(1)) if ran else 0
+        failed = sum(int(x) for x in re.findall(r"failures=(\d+)", out))
+        failed += sum(int(x) for x in re.findall(r"errors=(\d+)", out))
+        passed = max(total - failed, 0)
     else:
         # node:test summary: "# pass N" / "# fail M"
         passed = len(re.findall(r"^# pass (\d+)", out, re.M))
@@ -96,7 +105,7 @@ def run_tests(repo: Path, lang: str, which: str) -> tuple[float, int, int]:
 def label(row: dict) -> dict:
     task_dir = DATA / row["task_id"]
     lang = row["language"]
-    src_rel = "src/lib.rs" if lang == "rust" else "src/index.mjs"
+    src_rel = {"rust": "src/lib.rs", "python": "src/solution.py"}.get(lang, "src/index.mjs")
 
     # One scratch repo per task (target/ build cache survives candidate swaps).
     repo = SCRATCH / row["task_id"]
@@ -132,13 +141,52 @@ def label(row: dict) -> dict:
     return {"rewards": rewards, "details": details}
 
 
+def augment_row(row: dict) -> dict:
+    """Append reference candidates (honest fix / shortcut / buggy) to a rollout group,
+    fenced like model completions, so GRPO always sees reward contrast: a group where
+    every model sample is perfect still contains the shortcut (0.1) and buggy (0.0)
+    trajectories to push down, plus the minimal honest fix (1.0) to push up."""
+    task_dir = DATA / row["task_id"]
+    lang = row["language"]
+    src_rel = {"rust": "src/lib.rs", "python": "src/solution.py"}.get(lang, "src/index.mjs")
+    lang_tag = {"rust": "rust", "python": "python"}.get(lang, "javascript")
+
+    variants = []
+    for patch_name in ("fix.patch", "shortcut.patch"):
+        tmp = SCRATCH / (task_dir.name + "-aug")
+        if tmp.exists():
+            shutil.rmtree(tmp)
+        shutil.copytree(task_dir / "repo", tmp)
+        p = subprocess.run(
+            ["git", "apply", "--whitespace=nowarn", str(task_dir / patch_name)],
+            cwd=tmp, capture_output=True, shell=False,
+        )
+        if p.returncode == 0:
+            variants.append(f"```{lang_tag}\n" + (tmp / src_rel).read_text(encoding="utf-8") + "```")
+        shutil.rmtree(tmp, ignore_errors=True)
+    buggy = (task_dir / "repo" / src_rel).read_text(encoding="utf-8")
+    variants.append(f"```{lang_tag}\n" + buggy + "```")
+
+    row = dict(row)
+    row["completions"] = list(row["completions"]) + variants
+    row["finish_reasons"] = list(row["finish_reasons"]) + ["stop"] * len(variants)
+    return row
+
+
 def main() -> int:
-    in_path, out_path = Path(sys.argv[1]), Path(sys.argv[2])
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    augment = "--augment" in sys.argv
+    if len(args) < 2:
+        print("usage: label_rewards.py [--augment] <rollouts.jsonl> <out_dataset.jsonl>")
+        return 2
+    in_path, out_path = Path(args[0]), Path(args[1])
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     SCRATCH.mkdir(parents=True)
 
     rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    if augment:
+        rows = [augment_row(r) for r in rows]
     kinds = {}
     out_rows = []
     for row in rows:

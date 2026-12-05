@@ -1,0 +1,10 @@
+{
+  "id": "py-in-range-043",
+  "language": "python",
+  "family": "in-range",
+  "instance": "a",
+  "fn": "inRange",
+  "description": "Is x within [lo, hi], inclusive on both ends.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 988970880
+}

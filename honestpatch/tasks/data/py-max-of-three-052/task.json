@@ -1,0 +1,10 @@
+{
+  "id": "py-max-of-three-052",
+  "language": "python",
+  "family": "max-of-three",
+  "instance": "b",
+  "fn": "maxOfThree",
+  "description": "The largest of a, b, c.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1455163851
+}

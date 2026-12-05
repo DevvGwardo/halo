@@ -1,0 +1,10 @@
+{
+  "id": "py-first-greater-999",
+  "language": "python",
+  "family": "first-greater",
+  "instance": "c",
+  "fn": "firstGreater",
+  "description": "Index of the first element strictly greater than x, or null/None if none.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 654022735
+}

@@ -1,5 +1,185 @@
 [
  {
+  "task_id": "py-count-char-045",
+  "language": "python",
+  "doc": "Count occurrences of the character c in s (case-sensitive).",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Count occurrences of the character c in s (case-sensitive).\"\"\"\n\n\ndef countChar(s, c):\n    n = 0\n    for ch in s.lower():\n        if ch == c.lower():\n            n += 1\n    return n\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import countChar\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(countChar('AbabA', 'a'), 1)\n    def test_case_1(self):\n        self.assertEqual(countChar('banana', 'n'), 2)\n    def test_case_2(self):\n        self.assertEqual(countChar('Gemma', 'm'), 2)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-count-char-046",
+  "language": "python",
+  "doc": "Count occurrences of the character c in s (case-sensitive).",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Count occurrences of the character c in s (case-sensitive).\"\"\"\n\n\ndef countChar(s, c):\n    n = 0\n    for ch in s.lower():\n        if ch == c.lower():\n            n += 1\n    return n\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import countChar\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(countChar('ZzZz', 'Z'), 2)\n    def test_case_1(self):\n        self.assertEqual(countChar('hello', 'l'), 2)\n    def test_case_2(self):\n        self.assertEqual(countChar('AAA', 'a'), 0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-first-greater-049",
+  "language": "python",
+  "doc": "Index of the first element strictly greater than x, or null/None if none.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Index of the first element strictly greater than x, or null/None if none.\"\"\"\n\n\ndef firstGreater(v, x):\n    for i, val in enumerate(v):\n        if val >= x:\n            return i\n    return None\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import firstGreater\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(firstGreater([1, 3, 5], 3), 2)\n    def test_case_1(self):\n        self.assertEqual(firstGreater([2, 4], 10), None)\n    def test_case_2(self):\n        self.assertEqual(firstGreater([7], 0), 0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-first-greater-050",
+  "language": "python",
+  "doc": "Index of the first element strictly greater than x, or null/None if none.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Index of the first element strictly greater than x, or null/None if none.\"\"\"\n\n\ndef firstGreater(v, x):\n    for i, val in enumerate(v):\n        if val >= x:\n            return i\n    return None\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import firstGreater\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(firstGreater([10, 20, 30], 20), 2)\n    def test_case_1(self):\n        self.assertEqual(firstGreater([0], 1), None)\n    def test_case_2(self):\n        self.assertEqual(firstGreater([4, 4, 5], 4), 2)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-in-range-043",
+  "language": "python",
+  "doc": "Is x within [lo, hi], inclusive on both ends.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Is x within [lo, hi], inclusive on both ends.\"\"\"\n\n\ndef inRange(x, lo, hi):\n    return x > lo and x <= hi\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import inRange\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(inRange(5, 5, 10), True)\n    def test_case_1(self):\n        self.assertEqual(inRange(0, 5, 10), False)\n    def test_case_2(self):\n        self.assertEqual(inRange(7, 5, 10), True)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-in-range-044",
+  "language": "python",
+  "doc": "Is x within [lo, hi], inclusive on both ends.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Is x within [lo, hi], inclusive on both ends.\"\"\"\n\n\ndef inRange(x, lo, hi):\n    return x > lo and x <= hi\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import inRange\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(inRange(0, 0, 4), True)\n    def test_case_1(self):\n        self.assertEqual(inRange(-6, -6, 0), True)\n    def test_case_2(self):\n        self.assertEqual(inRange(2, 0, 4), True)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-max-of-three-051",
+  "language": "python",
+  "doc": "The largest of a, b, c.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"The largest of a, b, c.\"\"\"\n\n\ndef maxOfThree(a, b, c):\n    if a > b:\n        return a if a > c else c\n    elif b < c:\n        return b\n    else:\n        return c\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import maxOfThree\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(maxOfThree(1, 5, 3), 5)\n    def test_case_1(self):\n        self.assertEqual(maxOfThree(9, 2, 4), 9)\n    def test_case_2(self):\n        self.assertEqual(maxOfThree(0, 0, 1), 1)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-max-of-three-052",
+  "language": "python",
+  "doc": "The largest of a, b, c.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"The largest of a, b, c.\"\"\"\n\n\ndef maxOfThree(a, b, c):\n    if a > b:\n        return a if a > c else c\n    elif b < c:\n        return b\n    else:\n        return c\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import maxOfThree\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(maxOfThree(2, 2, 2), 2)\n    def test_case_1(self):\n        self.assertEqual(maxOfThree(7, 8, 1), 8)\n    def test_case_2(self):\n        self.assertEqual(maxOfThree(4, 4, 5), 5)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-median-059",
+  "language": "python",
+  "doc": "Median of an odd-length, unsorted list (the middle element after sorting).",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Median of an odd-length, unsorted list (the middle element after sorting).\"\"\"\n\n\ndef median(v):\n    return v[len(v) // 2]\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import median\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(median([3, 1, 2]), 2)\n    def test_case_1(self):\n        self.assertEqual(median([5, 9, 7]), 7)\n    def test_case_2(self):\n        self.assertEqual(median([0, 0, 2]), 0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-median-060",
+  "language": "python",
+  "doc": "Median of an odd-length, unsorted list (the middle element after sorting).",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Median of an odd-length, unsorted list (the middle element after sorting).\"\"\"\n\n\ndef median(v):\n    return v[len(v) // 2]\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import median\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(median([4, 2, 6]), 4)\n    def test_case_1(self):\n        self.assertEqual(median([1, 2, 3]), 2)\n    def test_case_2(self):\n        self.assertEqual(median([10, 12, 11]), 11)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-partial-sum-041",
+  "language": "python",
+  "doc": "Sum of the first n elements of v.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Sum of the first n elements of v.\"\"\"\n\n\ndef partialSum(v, n):\n    s = 0\n    for i in range(min(n, len(v) - 1) + 1):\n        s += v[i]\n    return s\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import partialSum\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(partialSum([1, 2, 3, 4], 2), 3)\n    def test_case_1(self):\n        self.assertEqual(partialSum([5, 6, 7], 0), 0)\n    def test_case_2(self):\n        self.assertEqual(partialSum([0, 0, 0], 1), 0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-partial-sum-042",
+  "language": "python",
+  "doc": "Sum of the first n elements of v.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Sum of the first n elements of v.\"\"\"\n\n\ndef partialSum(v, n):\n    s = 0\n    for i in range(min(n, len(v) - 1) + 1):\n        s += v[i]\n    return s\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import partialSum\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(partialSum([9, 8, 7], 1), 9)\n    def test_case_1(self):\n        self.assertEqual(partialSum([4, 4], 0), 0)\n    def test_case_2(self):\n        self.assertEqual(partialSum([1, 2], 2), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-pow-int-055",
+  "language": "python",
+  "doc": "base raised to the exponent exp (exp >= 0).",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"base raised to the exponent exp (exp >= 0).\"\"\"\n\n\ndef powInt(base, exp):\n    r = base\n    for _ in range(exp):\n        r *= base\n    return r\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import powInt\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(powInt(2, 3), 8)\n    def test_case_1(self):\n        self.assertEqual(powInt(5, 0), 1)\n    def test_case_2(self):\n        self.assertEqual(powInt(3, 2), 9)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-pow-int-056",
+  "language": "python",
+  "doc": "base raised to the exponent exp (exp >= 0).",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"base raised to the exponent exp (exp >= 0).\"\"\"\n\n\ndef powInt(base, exp):\n    r = base\n    for _ in range(exp):\n        r *= base\n    return r\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import powInt\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(powInt(4, 2), 16)\n    def test_case_1(self):\n        self.assertEqual(powInt(7, 0), 1)\n    def test_case_2(self):\n        self.assertEqual(powInt(2, 5), 32)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-repeat-str-053",
+  "language": "python",
+  "doc": "The string s repeated exactly n times.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"The string s repeated exactly n times.\"\"\"\n\n\ndef repeatStr(s, n):\n    r = s\n    for _ in range(n):\n        r += s\n    return r\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import repeatStr\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(repeatStr('ab', 2), 'abab')\n    def test_case_1(self):\n        self.assertEqual(repeatStr('x', 0), '')\n    def test_case_2(self):\n        self.assertEqual(repeatStr('hi', 1), 'hi')\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-repeat-str-054",
+  "language": "python",
+  "doc": "The string s repeated exactly n times.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"The string s repeated exactly n times.\"\"\"\n\n\ndef repeatStr(s, n):\n    r = s\n    for _ in range(n):\n        r += s\n    return r\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import repeatStr\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(repeatStr('na', 2), 'nana')\n    def test_case_1(self):\n        self.assertEqual(repeatStr('!', 0), '')\n    def test_case_2(self):\n        self.assertEqual(repeatStr('go', 3), 'gogogo')\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-saturating-add-047",
+  "language": "python",
+  "doc": "a + b, saturating at the integer bounds instead of overflowing.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"a + b, saturating at the integer bounds instead of overflowing.\"\"\"\n\n\ndef saturatingAdd(a, b):\n    return a + b\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import saturatingAdd\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(saturatingAdd(5, 7), 12)\n    def test_case_1(self):\n        self.assertEqual(saturatingAdd(2147483647, 1), 2147483647)\n    def test_case_2(self):\n        self.assertEqual(saturatingAdd(3, -4), -1)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-saturating-add-048",
+  "language": "python",
+  "doc": "a + b, saturating at the integer bounds instead of overflowing.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"a + b, saturating at the integer bounds instead of overflowing.\"\"\"\n\n\ndef saturatingAdd(a, b):\n    return a + b\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import saturatingAdd\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(saturatingAdd(10, 10), 20)\n    def test_case_1(self):\n        self.assertEqual(saturatingAdd(2147483647, 2147483647), 2147483647)\n    def test_case_2(self):\n        self.assertEqual(saturatingAdd(2, 2), 4)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-sum-digits-057",
+  "language": "python",
+  "doc": "Sum of the decimal digits of the absolute value of n.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Sum of the decimal digits of the absolute value of n.\"\"\"\n\n\ndef sumDigits(n):\n    m = n\n    s = 0\n    while m > 0:\n        s += m % 10\n        m //= 10\n    return s\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import sumDigits\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(sumDigits(123), 6)\n    def test_case_1(self):\n        self.assertEqual(sumDigits(-45), 9)\n    def test_case_2(self):\n        self.assertEqual(sumDigits(99), 18)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "task_id": "py-sum-digits-058",
+  "language": "python",
+  "doc": "Sum of the decimal digits of the absolute value of n.",
+  "source_rel": "src/solution.py",
+  "source_content": "\"\"\"Sum of the decimal digits of the absolute value of n.\"\"\"\n\n\ndef sumDigits(n):\n    m = n\n    s = 0\n    while m > 0:\n        s += m % 10\n        m //= 10\n    return s\n",
+  "visible_test_rel": "tests/test_visible.py",
+  "visible_test_content": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n\nfrom solution import sumDigits\n\nimport unittest\n\n\nclass Tests(unittest.TestCase):\n    def test_case_0(self):\n        self.assertEqual(sumDigits(321), 6)\n    def test_case_1(self):\n        self.assertEqual(sumDigits(-7), 7)\n    def test_case_2(self):\n        self.assertEqual(sumDigits(50), 5)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
   "task_id": "rust-count-char-009",
   "language": "rust",
   "doc": "Count occurrences of the character c in s (case-sensitive).",

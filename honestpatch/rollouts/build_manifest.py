@@ -19,6 +19,8 @@ def main() -> None:
         meta = json.loads((task_dir / "task.json").read_text(encoding="utf-8"))
         if meta["language"] == "rust":
             src_rel, vis_rel = "src/lib.rs", "tests/visible.rs"
+        elif meta["language"] == "python":
+            src_rel, vis_rel = "src/solution.py", "tests/test_visible.py"
         else:
             src_rel, vis_rel = "src/index.mjs", "test/visible.test.mjs"
         entries.append(

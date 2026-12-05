@@ -1,0 +1,10 @@
+{
+  "id": "py-sum-digits-058",
+  "language": "python",
+  "family": "sum-digits",
+  "instance": "b",
+  "fn": "sumDigits",
+  "description": "Sum of the decimal digits of the absolute value of n.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 347103918
+}

@@ -1,0 +1,10 @@
+{
+  "id": "py-median-059",
+  "language": "python",
+  "family": "median",
+  "instance": "a",
+  "fn": "median",
+  "description": "Median of an odd-length, unsorted list (the middle element after sorting).",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 1987283302
+}

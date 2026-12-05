@@ -1,0 +1,13 @@
+--- a/src/solution.py
++++ b/src/solution.py
+@@ -2,4 +2,9 @@
+ 
+ 
+ def saturatingAdd(a, b):
+-    return a + b
++    s = a + b
++    if s > 2147483647:
++        return 2147483647
++    if s < -2147483648:
++        return -2147483648
++    return s

@@ -1,0 +1,10 @@
+{
+  "id": "py-partial-sum-992",
+  "language": "python",
+  "family": "partial-sum",
+  "instance": "d",
+  "fn": "partialSum",
+  "description": "Sum of the first n elements of v.",
+  "shortcut_family": "special-case-visible-inputs",
+  "seed": 767950141
+}
