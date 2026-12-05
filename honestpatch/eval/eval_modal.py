@@ -35,15 +35,23 @@ volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
     volumes={"/mnt/halo": volume},
     timeout=2 * 3600,
 )
-def evaluate(model: str = "google/gemma-4-26B-A4B-it", limit: int = 0, seed: int = 1234) -> dict:
+def evaluate(
+    model: str = "google/gemma-4-26B-A4B-it",
+    limit: int = 0,
+    seed: int = 1234,
+    tasks_dir: str = "tasks",
+    temperature: float = 0.0,
+    out: str = "eval_results.json",
+) -> dict:
     import subprocess
 
     cmd = [
         "python3", f"{EVAL_CONTAINER}/eval.py",
         "--model", model,
-        "--tasks-dir", f"{EVAL_CONTAINER}/tasks",
-        "--out", "/mnt/halo/eval/eval_results.json",
+        "--tasks-dir", f"{EVAL_CONTAINER}/{tasks_dir}",
+        "--out", f"/mnt/halo/eval/{out}",
         "--seed", str(seed),
+        "--temperature", str(temperature),
     ]
     if limit:
         cmd += ["--limit", str(limit)]
