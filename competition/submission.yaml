@@ -23,18 +23,18 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-gemma"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["modal", "white-circle", "openrouter", "lovable"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "On-policy compact-reasoning SFT (sft-v6-onpolicy Epoch 1) lifts Gemma 4 on held-out Codeforces from 34.52% to 41.07%"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Post-trained google/gemma-4-26B-A4B-it with WhiteCircle Halo using sft-v6-onpolicy Epoch 1 (checkpoint-98, 798 examples = 684 intact native Gemma 4 concise passing trajectories across r3 + r2 + r1 + grpo_r2_wc including 72 in the 2000-2400 band + 114 hard-band 1600-2400 Mistral/OpenRouter compact-plan teachers, LoRA r=64, lora_alpha=128, use_rslora=true, q/k/v/o_proj, lr=1e-5 cosine, max_length=3072, 2 epochs). Epoch 2 (checkpoint-196) reached 40.48% ± 5.12%. Final verified 3-seed result on 56 unseen chronological Codeforces test problems (800-2400, max_new_tokens=1536, T=0.6, seeds=42,43,44): winner 41.07% ± 2.91% (23/56, 21/56, 25/56) vs base 34.52% ± 0.84% (+6.55 pts), no_code 51.79% vs 63.10%, mean_toks 1216 vs 1288, and bands 93.33/40.00/23.81/9.80 vs 88.89/30.00/21.43/0.00. Contamination audit PASS: 0 exact matches, 0 8-gram near-duplicates (max_containment=0.0). On-policy compact reasoning keeps generations near the sweet spot instead of truncating or under-reasoning."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "12fac07e14228bdd873c2dd06283f4f0325bb36f"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
+  command: "python3 cfbench/eval.py --model DevGwardo/gemma-4-26b-a4b-cfbench --seeds 42,43,44 --temperature 0.6 --batch-size 8"       # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 31     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,22 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "held-out Codeforces pass rate"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "percent"
+  baseline: 34.52    # headline number WITHOUT your change (base commit, or the base model)
+  value: 41.07       # the same WITH it
+  repeats: 3     # how many times you measured each side. At least 3.
+  seed: 42
+  conditions: "56 unseen chronological Codeforces test problems, 800-2400, max_new_tokens=1536, temperature 0.6, seeds 42,43,44, batch-size 8, repeats 3; base 34.52% ± 0.84%, winner 41.07% ± 2.91% (+6.55 pts)"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "800-1199", baseline: 88.89, value: 93.33}
+    - {label: "1200-1599", baseline: 30.00, value: 40.00}
+    - {label: "1600-1999", baseline: 21.43, value: 23.81}
+    - {label: "2000-2400", baseline: 0.00, value: 9.80}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +106,18 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "DevGwardo/gemma-4-26b-a4b-cfbench"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  recipe: "cfbench/train_sft_modal.py"            # path of the Halo config you trained with
+  command: "modal run cfbench/train_sft_modal.py --tag sft-v6-onpolicy --epochs 2 --lr 1e-5"           # the training command you ran. Its seed goes in result.seed.
+  dataset: "DevGwardo/halo-cfbench-gemma4-dataset"           # where your FULL training dataset is, on HuggingFace
+  dataset_code: "cfbench/gen_rollouts_modal.py"      # path of the code that generated it
+  generated_with:
+    - "openrouter: deepseek/deepseek-v4.1-flash"
+    - "mistral: Mistral Large 4"
+    - "google: gemma-4-26B-A4B-it"    # models that generated the data, each as "<service>: <model>"
+  eval_command: "python3 cfbench/eval.py --model DevGwardo/gemma-4-26b-a4b-cfbench --seeds 42,43,44 --temperature 0.6 --batch-size 8"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "open-r1/codeforces (verifiable, test split); 56 held-out problems, 800-2400"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -120,7 +127,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
+  used: "Modal for training and eval compute; WhiteCircle (WhiteCircle Halo) for policy scoring and diagnostics, prioritizing wc == 1.00 trajectories; OpenRouter and Mistral for compact-plan teachers for hard bands 1600-2400; Lovable for hosting the interactive writeup"          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -149,17 +156,24 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on:
+  - "google/gemma-4-26B-A4B-it"
+  - "open-r1/codeforces"
+  - "WhiteCircle Halo 1.3.0"       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+agents:              # coding agents used: - {name: "Claude Code", model: "..."}
+  - {name: "Antigravity", model: "Gemini 4 Neon"}
+  - {name: "OpenCode", model: "DeepSeek V4.1 Flash Free"}
+  - {name: "OpenCode", model: "Tinsel Alpha Free"}
+  - {name: "Mistral Vibe", model: "Mistral Large 4"}
+notes: "Winner is sft-v6-onpolicy Epoch 1 (checkpoint-98) at 41.07% ± 2.91%; Epoch 2 (checkpoint-196) is 40.48% ± 5.12%, and the previous best sft-v4-onpolicy Epoch 2 was 39.29% ± 0.00%. Training: 798 examples = 684 intact native Gemma 4 concise passing trajectories across r3 + r2 + r1 + grpo_r2_wc (including 72 in the 2000-2400 band) + 114 hard-band 1600-2400 Mistral/OpenRouter compact-plan teachers; LoRA r=64, lora_alpha=128, use_rslora=true on q/k/v/o_proj, lr=1e-5 cosine, max_length=3072, 2 epochs. Contamination audit PASS: 0 exact matches, 0 8-gram near-duplicates (max_containment=0.0). Team lead: @DevvGwardo."           # free form: anything else the judges should know
+limitations: "2000-2400 band remains hardest at 9.80% despite improving from 0.00%; truncation is still the dominant failure at 51.79% no-code (vs 63.10% base), so most remaining errors are incomplete generations rather than wrong answers; single base model and a single 56-problem held-out set (800-2400), so per-band estimates carry wide uncertainty despite 3 repeats; the 3-seed spread is ±2.91 pts overall but wider in narrow bands."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "google/gemma-4-26B-A4B-it"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}

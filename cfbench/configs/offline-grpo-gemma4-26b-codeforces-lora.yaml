@@ -1,0 +1,58 @@
+# Offline GRPO — Gemma-4 26B-A4B on Codeforces (CFBench), 1x H200 LoRA.
+# Reference: honestpatch/train/train_modal.py & examples/grpo/offline/gemma4/offline-grpo-gemma4-26b-a4b-gsm8k.yaml
+
+# --- Model ---
+model_name_or_path: google/gemma-4-26B-A4B-it
+attn_implementation: sdpa
+moe_balancing: none
+expert_parallel_size: 1
+
+# --- Dataset ---
+dataset:
+  - /mnt/halo/cfbench/grpo_r1.jsonl
+test_size: 0.02
+eval_strategy: "no"
+
+# --- Offline GRPO Hyperparameters ---
+loss_type: dapo
+initial_min_log_prob: -0.5
+kl_beta: 0.05
+
+# --- PEFT / LoRA ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+use_rslora: true
+lora_dropout: 0.0
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+# --- Training ---
+num_train_epochs: 3.0
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 3.0e-6
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+# --- Sequence Lengths & Precision ---
+max_prompt_length: 1536
+max_completion_length: 1536
+use_chunked_grpo_logprobs: true
+bf16: true
+use_liger_kernel: false
+dataloader_drop_last: true
+
+# --- Logging & Checkpointing ---
+logging_steps: 1
+logging_first_step: true
+logging_nan_inf_filter: false
+save_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+report_to: none
+output_dir: /mnt/halo/checkpoints/cfbench-r1

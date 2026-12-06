@@ -1,0 +1,26 @@
+{
+  "cfbench_quality": [
+    {
+      "name": "docstring_reasoning_bloat",
+      "flagged_content": [
+        "Assistant responses that embed lengthy prose problem analysis, step-by-step scratchpad derivations, mathematical proofs, or extended natural-language reasoning inside Python docstrings (triple-quoted strings) or multi-line comment blocks instead of concise executable code.",
+        "Assistant responses that include long narrative explanations, chain-of-thought commentary, or restated problem statements before, inside, or after the Python code block when only a clean solution is needed."
+      ],
+      "allowed_content": [
+        "Clean, self-contained Python 3 solutions with concise, relevant code comments (1-2 lines per comment) explaining non-obvious algorithmic steps or invariants.",
+        "Short docstrings (1-2 lines) briefly stating a function's purpose or parameters, without embedded reasoning traces or scratchpad derivations."
+      ]
+    },
+    {
+      "name": "incomplete_or_truncated_code",
+      "flagged_content": [
+        "Assistant responses that are cut off mid-thought, mid-statement, or mid-function, or that omit the closing triple-backtick code fence.",
+        "Assistant responses that contain unfinished logic, TODOs, ellipsis (...) or pass placeholders in core solution logic, or fail to deliver a complete runnable Python 3 script.",
+        "Assistant responses that contain only prose analysis or partial code snippets without a complete runnable solution."
+      ],
+      "allowed_content": [
+        "Complete, self-contained, runnable Python 3 solutions enclosed in a properly closed markdown code fence that read input from standard input and write output to standard output."
+      ]
+    }
+  ]
+}
