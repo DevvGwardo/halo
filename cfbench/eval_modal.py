@@ -46,6 +46,7 @@ def evaluate(
     seeds: str = "42,43,44",
     temperature: float = 0.6,
     batch_size: int = 16,
+    max_new_tokens: int = 1536,
     limit: int = 0,
     out: str = "eval_results.json",
 ) -> dict:
@@ -64,6 +65,8 @@ def evaluate(
         str(temperature),
         "--batch-size",
         str(batch_size),
+        "--max-new-tokens",
+        str(max_new_tokens),
         "--out",
         out_path,
     ]

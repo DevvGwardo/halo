@@ -91,9 +91,9 @@ def _strip_code_fence_docstrings(comp: str, fence_re) -> str:
 )
 def train_sft(
     inputs: str = "/mnt/halo/cfbench/teacher_mistral_compact_train.jsonl,/mnt/halo/cfbench/teacher_openrouter_compact_hard.jsonl",
-    rollouts_path: str = "/mnt/halo/cfbench/rollouts_r3.jsonl,/mnt/halo/cfbench/rollouts_r2.jsonl,/mnt/halo/cfbench/rollouts_r1.jsonl",
-    wc_grpo_path: str = "/mnt/halo/cfbench/grpo_r2_wc.jsonl",
-    tag: str = "sft-v6-onpolicy",
+    rollouts_path: str = "/mnt/halo/cfbench/rollouts_r4.jsonl,/mnt/halo/cfbench/rollouts_r3.jsonl,/mnt/halo/cfbench/rollouts_r2.jsonl,/mnt/halo/cfbench/rollouts_r1.jsonl",
+    wc_grpo_path: str = "/mnt/halo/cfbench/grpo_r3_wc.jsonl,/mnt/halo/cfbench/grpo_r2_wc.jsonl",
+    tag: str = "sft-v7-onpolicy",
     epochs: float = 2.0,
     lr: float = 1e-5,
     keep_reasoning: bool = True,
@@ -158,33 +158,38 @@ def train_sft(
             n_teacher += 1
 
     # 2a. Harvest WhiteCircle-approved (wc==1.0 & passed -> reward >= 0.99) on-policy solutions
-    if wc_grpo_path:
-        wcp = Path(wc_grpo_path)
-        if wcp.exists():
-            for line in wcp.read_text(encoding="utf-8").splitlines():
-                if not line.strip():
-                    continue
-                row = json.loads(line)
-                ph = _prompt_hash(row["prompt"])
-                if ph in seen_prompt_hashes:
-                    continue
-                wc_clean_comps: list[str] = []
-                for comp_item, rew in zip(row.get("completions") or [], row.get("rewards") or []):
-                    if float(rew) >= 0.99:
-                        c_str = (
-                            str(comp_item[-1].get("content", "")).strip()
-                            if isinstance(comp_item, list) and comp_item
-                            else str(comp_item).strip()
-                        )
-                        if c_str and len(c_str) <= 3000 and fence_re.search(c_str):
+    for wc_s in [p.strip() for p in wc_grpo_path.split(",") if p.strip()]:
+        wcp = Path(wc_s)
+        if not wcp.exists():
+            print(f"[warn] missing wc_grpo_path {wcp}", flush=True)
+            continue
+        for line in wcp.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            ph = _prompt_hash(row["prompt"])
+            if ph in seen_prompt_hashes:
+                continue
+            wc_clean_comps: list[str] = []
+            for comp_item, rew in zip(row.get("completions") or [], row.get("rewards") or []):
+                if float(rew) >= 0.99:
+                    c_str = (
+                        str(comp_item[-1].get("content", "")).strip()
+                        if isinstance(comp_item, list) and comp_item
+                        else str(comp_item).strip()
+                    )
+                    if c_str and len(c_str) <= max_chars and fence_re.search(c_str):
+                        if keep_reasoning:
+                            wc_clean_comps.append(c_str)
+                        else:
                             wc_clean_comps.append(_strip_code_fence_docstrings(c_str, fence_re))
-                if not wc_clean_comps:
-                    continue
-                best_comp = min(wc_clean_comps, key=len)
-                seen_prompt_hashes.add(ph)
-                messages = list(row["prompt"]) + [{"role": "assistant", "content": best_comp}]
-                sft_rows.append({"messages": messages})
-                n_self += 1
+            if not wc_clean_comps:
+                continue
+            best_comp = min(wc_clean_comps, key=len)
+            seen_prompt_hashes.add(ph)
+            messages = list(row["prompt"]) + [{"role": "assistant", "content": best_comp}]
+            sft_rows.append({"messages": messages})
+            n_self += 1
 
     # 2b. Optional fallback: harvest shortest passing on-policy Gemma 4 solution from comma-separated rollouts_path
     for rp_s in [p.strip() for p in rollouts_path.split(",") if p.strip()]:
@@ -205,7 +210,7 @@ def train_sft(
                 if status == "passed":
                     if keep_reasoning:
                         c_str = comp.strip()
-                        if c_str and len(c_str) <= 3200 and fence_re.search(c_str):
+                        if c_str and len(c_str) <= max_chars and fence_re.search(c_str):
                             passing_comps.append(c_str)
                     else:
                         m = fence_re.search(comp)
@@ -266,7 +271,7 @@ learning_rate: {lr}
 weight_decay: 0.01
 lr_scheduler_type: cosine
 warmup_steps: 10
-max_length: 3072
+max_length: 4096
 packing: false
 bf16: true
 use_liger_kernel: false
@@ -298,9 +303,9 @@ output_dir: {out_dir}
 @app.local_entrypoint()
 def main(
     inputs: str = "/mnt/halo/cfbench/teacher_mistral_compact_train.jsonl,/mnt/halo/cfbench/teacher_openrouter_compact_hard.jsonl",
-    rollouts_path: str = "/mnt/halo/cfbench/rollouts_r3.jsonl,/mnt/halo/cfbench/rollouts_r2.jsonl,/mnt/halo/cfbench/rollouts_r1.jsonl",
-    wc_grpo_path: str = "/mnt/halo/cfbench/grpo_r2_wc.jsonl",
-    tag: str = "sft-v6-onpolicy",
+    rollouts_path: str = "/mnt/halo/cfbench/rollouts_r4.jsonl,/mnt/halo/cfbench/rollouts_r3.jsonl,/mnt/halo/cfbench/rollouts_r2.jsonl,/mnt/halo/cfbench/rollouts_r1.jsonl",
+    wc_grpo_path: str = "/mnt/halo/cfbench/grpo_r3_wc.jsonl,/mnt/halo/cfbench/grpo_r2_wc.jsonl",
+    tag: str = "sft-v7-onpolicy",
     epochs: float = 2.0,
     lr: float = 1e-5,
     keep_reasoning: bool = True,

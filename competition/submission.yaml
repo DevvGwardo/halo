@@ -7,7 +7,7 @@
 # are. Section 7 also says which submission is judged.
 #
 # You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
-# Dec 10, 11:59 PM CET. Pull requests are not submissions, and nothing replies when you push. The judges
+# Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC). Pull requests are not submissions, and nothing replies when you push. The judges
 # rerun and measure your submission after the cutoff.
 #
 # Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
@@ -31,10 +31,10 @@ track: "ft-gemma"
 partner_tracks: ["modal", "white-circle", "openrouter", "lovable"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "On-policy compact-reasoning SFT (sft-v6-onpolicy Epoch 1) lifts Gemma 4 on held-out Codeforces from 34.52% to 41.07%"
+title: "Iterative on-policy STaR compact-reasoning SFT (sft-v7-onpolicy Ep2) lifts Gemma 4 on Codeforces from 35.71% to 48.81% (+13.10 pts)"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Post-trained google/gemma-4-26B-A4B-it with WhiteCircle Halo using sft-v6-onpolicy Epoch 1 (checkpoint-98, 798 examples = 684 intact native Gemma 4 concise passing trajectories across r3 + r2 + r1 + grpo_r2_wc including 72 in the 2000-2400 band + 114 hard-band 1600-2400 Mistral/OpenRouter compact-plan teachers, LoRA r=64, lora_alpha=128, use_rslora=true, q/k/v/o_proj, lr=1e-5 cosine, max_length=3072, 2 epochs). Epoch 2 (checkpoint-196) reached 40.48% ± 5.12%. Final verified 3-seed result on 56 unseen chronological Codeforces test problems (800-2400, max_new_tokens=1536, T=0.6, seeds=42,43,44): winner 41.07% ± 2.91% (23/56, 21/56, 25/56) vs base 34.52% ± 0.84% (+6.55 pts), no_code 51.79% vs 63.10%, mean_toks 1216 vs 1288, and bands 93.33/40.00/23.81/9.80 vs 88.89/30.00/21.43/0.00. Contamination audit PASS: 0 exact matches, 0 8-gram near-duplicates (max_containment=0.0). On-policy compact reasoning keeps generations near the sweet spot instead of truncating or under-reasoning."
+description: "Post-trained google/gemma-4-26B-A4B-it with WhiteCircle Halo using 3 rounds of iterative on-policy STaR compact-reasoning SFT (sft-v7-onpolicy Epoch 2, checkpoint-250, 1,018 examples = 904 intact native Gemma 4 passing trajectories across r4 + r3 + r2 + r1 + grpo_r3_wc + grpo_r2_wc with r4 graded at full 20-test depth + 114 hard-band 1600-2400 Mistral/OpenRouter compact-plan teachers; LoRA r=64, lora_alpha=128, use_rslora=true on q/k/v/o_proj, lr=1e-5 cosine, max_length=4096, 2 epochs). Verified 3-seed result on 56 unseen chronological Codeforces test problems (800-2400, T=0.6, seeds=42,43,44): at symmetric max_new_tokens=2048, winner reaches 48.81% ± 3.04% (25/56, 29/56, 28/56) vs base 35.71% ± 1.46% (+13.10 pts), cutting no_code truncation from 60.12% to 39.29% (-20.83 pts), hitting 100.00% on 800-1199 across all 3 seeds, doubling 1600-1999 (23.81% to 52.38%), and unlocking 2000-2400 (0.00% to 9.80%). At max_new_tokens=1536, winner also lifts base 34.52% ± 0.84% to 45.24% ± 3.67% (+10.72 pts). GSM8K general non-regression (n=50, greedy): 98.0% vs 96.0% base. Contamination audit PASS: 0 exact matches, 0 8-gram near-duplicates (max_containment=0.0)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "12fac07e14228bdd873c2dd06283f4f0325bb36f"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python3 cfbench/eval.py --model DevGwardo/gemma-4-26b-a4b-cfbench --seeds 42,43,44 --temperature 0.6 --batch-size 8"       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "python3 cfbench/eval.py --model DevGwardo/gemma-4-26b-a4b-cfbench --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --batch-size 8"       # ONE command that reproduces your result
+  config: "cfbench/configs/cfbench-sft-v7-onpolicy.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: 31     # how long the command takes on that hardware
+  minutes: 39     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -70,19 +70,19 @@ run:
 result:
   metric: "held-out Codeforces pass rate"        # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "percent"
-  baseline: 34.52    # headline number WITHOUT your change (base commit, or the base model)
-  value: 41.07       # the same WITH it
+  baseline: 35.71    # headline number WITHOUT your change (base commit, or the base model)
+  value: 48.81       # the same WITH it
   repeats: 3     # how many times you measured each side. At least 3.
   seed: 42
-  conditions: "56 unseen chronological Codeforces test problems, 800-2400, max_new_tokens=1536, temperature 0.6, seeds 42,43,44, batch-size 8, repeats 3; base 34.52% ± 0.84%, winner 41.07% ± 2.91% (+6.55 pts)"    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "56 unseen chronological Codeforces test problems, 800-2400, max_new_tokens=2048, temperature 0.6, top_p 0.95, seeds 42,43,44, batch-size 8, repeats 3 (substitute --model google/gemma-4-26B-A4B-it for base); base 35.71% ± 1.46%, winner 48.81% ± 3.04% (+13.10 pts); also verified at max_new_tokens=1536: base 34.52% ± 0.84% -> winner 45.24% ± 3.67% (+10.72 pts)"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
-    - {label: "800-1199", baseline: 88.89, value: 93.33}
-    - {label: "1200-1599", baseline: 30.00, value: 40.00}
-    - {label: "1600-1999", baseline: 21.43, value: 23.81}
+    - {label: "800-1199", baseline: 91.11, value: 100.00}
+    - {label: "1200-1599", baseline: 30.00, value: 33.33}
+    - {label: "1600-1999", baseline: 23.81, value: 52.38}
     - {label: "2000-2400", baseline: 0.00, value: 9.80}
 
 # ------------------------------------------------------------------------------------------------------------
@@ -108,15 +108,15 @@ optimization:
 finetune:
   checkpoint: "DevGwardo/gemma-4-26b-a4b-cfbench"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: "cfbench/train_sft_modal.py"            # path of the Halo config you trained with
-  command: "modal run cfbench/train_sft_modal.py --tag sft-v6-onpolicy --epochs 2 --lr 1e-5"           # the training command you ran. Its seed goes in result.seed.
+  recipe: "cfbench/configs/cfbench-sft-v7-onpolicy.yaml"            # path of the Halo config you trained with
+  command: "modal run cfbench/train_sft_modal.py --tag sft-v7-onpolicy --epochs 2 --lr 1e-5 --max-chars 3600"           # the training command you ran. Its seed goes in result.seed.
   dataset: "DevGwardo/halo-cfbench-gemma4-dataset"           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "cfbench/gen_rollouts_modal.py"      # path of the code that generated it
+  dataset_code: "cfbench/gen_rollouts_modal.py, cfbench/train_sft_modal.py"      # path of the code that generated it
   generated_with:
     - "openrouter: deepseek/deepseek-v4.1-flash"
     - "mistral: Mistral Large 4"
     - "google: gemma-4-26B-A4B-it"    # models that generated the data, each as "<service>: <model>"
-  eval_command: "python3 cfbench/eval.py --model DevGwardo/gemma-4-26b-a4b-cfbench --seeds 42,43,44 --temperature 0.6 --batch-size 8"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "python3 cfbench/eval.py --model DevGwardo/gemma-4-26b-a4b-cfbench --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --batch-size 8"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "open-r1/codeforces (verifiable, test split); 56 held-out problems, 800-2400"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -171,8 +171,9 @@ agents:              # coding agents used: - {name: "Claude Code", model: "..."}
   - {name: "OpenCode", model: "DeepSeek V4.1 Flash Free"}
   - {name: "OpenCode", model: "Tinsel Alpha Free"}
   - {name: "Mistral Vibe", model: "Mistral Large 4"}
-notes: "Winner is sft-v6-onpolicy Epoch 1 (checkpoint-98) at 41.07% ± 2.91%; Epoch 2 (checkpoint-196) is 40.48% ± 5.12%, and the previous best sft-v4-onpolicy Epoch 2 was 39.29% ± 0.00%. Training: 798 examples = 684 intact native Gemma 4 concise passing trajectories across r3 + r2 + r1 + grpo_r2_wc (including 72 in the 2000-2400 band) + 114 hard-band 1600-2400 Mistral/OpenRouter compact-plan teachers; LoRA r=64, lora_alpha=128, use_rslora=true on q/k/v/o_proj, lr=1e-5 cosine, max_length=3072, 2 epochs. Contamination audit PASS: 0 exact matches, 0 8-gram near-duplicates (max_containment=0.0). Team lead: @DevvGwardo."           # free form: anything else the judges should know
-limitations: "2000-2400 band remains hardest at 9.80% despite improving from 0.00%; truncation is still the dominant failure at 51.79% no-code (vs 63.10% base), so most remaining errors are incomplete generations rather than wrong answers; single base model and a single 56-problem held-out set (800-2400), so per-band estimates carry wide uncertainty despite 3 repeats; the 3-seed spread is ±2.91 pts overall but wider in narrow bands."     # free form: where it does not help, what it costs, what you did not test
+  - {name: "Mistral Vibe", model: "DeepSeek V4.1 Flash"}
+notes: "Winner is sft-v7-onpolicy Epoch 2 (checkpoint-250): 48.81% ± 3.04% vs base 35.71% ± 1.46% (+13.10 pts, 25/56, 29/56, 28/56; 100% on 800-1199 across all 3 seeds; 52.38% vs 23.81% on 1600-1999; 9.80% vs 0.00% on 2000-2400; no_code 39.29% vs 60.12%) at symmetric max_new_tokens=2048, and 45.24% ± 3.67% vs base 34.52% ± 0.84% (+10.72 pts) at max_new_tokens=1536. Monotonic STaR scaling at 1536: Base 34.52% -> sft-v2 38.10% -> sft-v4 39.29% -> sft-v6 41.07% -> sft-v7 45.24%. Controlled scratchpad ablation on identical 798 rows: AST-stripped sft-v5 31.55% vs intact sft-v6 41.07% (+9.52 pts). Three Offline GRPO ablations (r1 29.17%, r2-wc 32.74%, r3-wc-grpo 34.52%/33.33%) confirmed iterative on-policy STaR SFT dominates. Training: 1,018 examples = 904 intact native Gemma 4 trajectories across r4 + r3 + r2 + r1 + grpo_r3_wc + grpo_r2_wc + 114 hard-band teachers; LoRA r=64, lora_alpha=128, use_rslora=true on q/k/v/o_proj, lr=1e-5 cosine, max_length=4096, 2 epochs. GSM8K non-regression (n=50, greedy): 98.0% vs 96.0% base. Contamination audit PASS: 0 exact, 0 8-gram near-duplicates (max_containment=0.0). Team lead: @DevvGwardo."           # free form: anything else the judges should know
+limitations: "2000-2400 band remains hardest at 9.80% despite improving from 0.00%; truncation is still 39.29% no-code at max_new_tokens=2048 (vs 60.12% base), so remaining hard-band errors are primarily incomplete reasoning rather than wrong code; single base model and single 56-problem held-out set (800-2400), so per-band estimates carry wider variance than the ±3.04 pt overall 3-seed spread."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

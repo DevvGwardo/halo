@@ -18,7 +18,7 @@ import modal
 
 MODEL_ID = "google/gemma-4-26B-A4B-it"
 MAX_PROMPT_TOKENS = 1500
-MAX_MODEL_LEN = 3584
+MAX_MODEL_LEN = 3840
 
 CFBENCH_LOCAL = Path(__file__).resolve().parent
 CFBENCH_CONTAINER = "/root/cfbench"
@@ -62,9 +62,9 @@ def _parse_bands(bands_spec: str) -> list[tuple[str, int, int]]:
 @app.function(
     image=image,
     gpu="H200",
-    cpu=16,
+    cpu=32,
     volumes={"/mnt/halo": volume},
-    timeout=3600,
+    timeout=7200,
 )
 def generate_rollouts(
     tag: str = "r1",
@@ -181,20 +181,20 @@ def generate_rollouts(
         group = [o.text for o in req_out.outputs]
         completions_by_prob.append(group)
         row = item["row"]
-        tests = row["official_tests"][:8]
+        tests = row["official_tests"][:20]
         tl = min(float(row.get("time_limit") or 2.0), 2.0)
         for s_idx, comp in enumerate(group):
             jobs.append((p_idx, s_idx, comp, tests, tl))
 
     def _grade(job: tuple[int, int, str, list[dict], float]) -> tuple[int, int, dict]:
         p_idx, s_idx, comp, tests, tl = job
-        res = verifier.grade_completion(comp, tests, time_limit=tl, max_tests=8, stop_on_fail=False)
+        res = verifier.grade_completion(comp, tests, time_limit=tl, max_tests=20, stop_on_fail=True)
         if res["passed_all"]:
-            res["reward"] = 0.92 if len(comp) > 4500 else 1.0
+            res["reward"] = 0.92 if len(comp) > 3200 else 1.0
         return p_idx, s_idx, res
 
     graded: list[list[dict]] = [[{} for _ in range(n_samples)] for _ in range(len(selected))]
-    with ThreadPoolExecutor(max_workers=24) as ex:
+    with ThreadPoolExecutor(max_workers=48) as ex:
         for p_idx, s_idx, res in ex.map(_grade, jobs):
             graded[p_idx][s_idx] = res
     grade_s = round(time.time() - t_grade0, 1)

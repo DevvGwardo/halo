@@ -19,6 +19,7 @@ from __future__ import annotations
 import fnmatch
 import io
 import json
+import re
 from pathlib import Path
 
 import modal
@@ -41,8 +42,22 @@ EVAL_FILES = (
     "sft_v5_ep2_eval_3seed.json",
     "sft_v6_ep1_eval_3seed.json",
     "sft_v6_ep2_eval_3seed.json",
+    "r3_wc_grpo_ep1_eval_3seed.json",
+    "r3_wc_grpo_ep2_eval_3seed.json",
+    "sft_v7_ep1_eval_3seed.json",
+    "sft_v7_ep2_eval_3seed.json",
+    "base_2048_eval_3seed.json",
+    "sft_v6_2048_eval_3seed.json",
+    "sft_v7_ep2_2048_eval_3seed.json",
+    "hf_public_repro_eval_3seed.json",
+    "gsm8k_base.json",
+    "gsm8k_sft_v4.json",
+    "gsm8k_sft_v6.json",
+    "gsm8k_sft_v7.json",
 )
-SECRET_MARKERS = ("sk-", "hf_", "mstrl_", "wc_")
+SECRET_RE = re.compile(
+    r"(?:^|[^A-Za-z0-9_])(sk-[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{16,}|mstrl_[A-Za-z0-9]{16,}|wc_[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,})"
+)
 IGNORE_PATTERNS = [
     "README.md",  # replaced by the generated card below
     "*optimizer*",
@@ -92,11 +107,11 @@ def _scan_jsonl(path: Path) -> int:
         for lineno, line in enumerate(f, 1):
             if not line.strip():
                 continue
-            for marker in SECRET_MARKERS:
-                if marker in line:
-                    raise ValueError(
-                        f"secret-like pattern {marker!r} in {path} line {lineno}; refusing to publish"
-                    )
+            m = SECRET_RE.search(line)
+            if m:
+                raise ValueError(
+                    f"secret-like token prefix {m.group(1)[:6]!r} in {path} line {lineno}; refusing to publish"
+                )
             try:
                 json.loads(line)
             except json.JSONDecodeError as e:
@@ -150,23 +165,33 @@ Submitted to the **White Circle Halo Competition** (post-training track `ft-gemm
 | `{audit_name}` | v6 contamination audit (PASS: 0 exact, 0 8-gram near-duplicates) |
 | `README.md` | this card |
 
-`{sft_name}` is the {sft_rows}-row `sft-v6-onpolicy` dataset: 684 intact native Gemma 4
-concise passing trajectories across `r3 + r2 + r1 + grpo_r2_wc` (including 72 in the
-2000-2400 band) plus 114 hard-band 1600-2400 Mistral/OpenRouter compact-plan teachers.
+`{sft_name}` is the {sft_rows}-row `sft-v7-onpolicy` dataset: 904 intact native Gemma 4
+concise passing trajectories across `r4 + r3 + r2 + r1 + grpo_r3_wc + grpo_r2_wc` (with `r4`
+graded at full 20-test depth) plus 114 hard-band 1600-2400 Mistral/OpenRouter compact-plan teachers.
 
-## Final verified results (56 unseen chronological Codeforces test problems, 800-2400, max_new_tokens=1536, T=0.6, seeds=42,43,44)
+## Final verified results (56 unseen chronological Codeforces test problems, 800-2400, T=0.6, seeds=42,43,44)
+
+### Symmetric `max_new_tokens=2048` (Primary Headline)
+
+| Run | Pass rate (3-seed mean ± std) | No-code | Mean toks | 800-1199 | 1200-1599 | 1600-1999 | 2000-2400 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Base (`google/gemma-4-26B-A4B-it`) | 35.71% ± 1.46% | 60.12% | 1659 | 91.11% | 30.00% | 23.81% | 0.00% |
+| `sft-v6-onpolicy` Ep1 (`checkpoint-98`) | 47.02% ± 2.23% | 44.05% | 1482 | 93.33% | 40.00% | 45.24% | 11.76% |
+| **`sft-v7-onpolicy` Ep2 (`checkpoint-250`, winner)** | **48.81% ± 3.04%** | **39.29%** | **1457** | **100.00%** | **33.33%** | **52.38%** | **9.80%** |
+
+### Compact-Budget `max_new_tokens=1536`
 
 | Run | Pass rate (3-seed mean ± std) | No-code | Mean toks | 800-1199 | 1200-1599 | 1600-1999 | 2000-2400 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Base (`google/gemma-4-26B-A4B-it`) | 34.52% ± 0.84% | 63.10% | 1288 | 88.89% | 30.00% | 21.43% | 0.00% |
-| sft-v4-onpolicy Epoch 2 (`checkpoint-156`, previous best) | 39.29% ± 0.00% | 56.55% | 1241 | 91.11% | 30.00% | 28.57% | 7.84% |
-| **sft-v6-onpolicy Epoch 1 (`checkpoint-98`, winner)** | **41.07% ± 2.91%** | 51.79% | 1216 | 93.33% | 40.00% | 23.81% | 9.80% |
+| `sft-v4-onpolicy` Ep2 (`checkpoint-156`) | 39.29% ± 0.00% | 56.55% | 1241 | 91.11% | 30.00% | 28.57% | 7.84% |
+| `sft-v6-onpolicy` Ep1 (`checkpoint-98`) | 41.07% ± 2.91% | 51.79% | 1216 | 93.33% | 40.00% | 23.81% | 9.80% |
+| **`sft-v7-onpolicy` Ep2 (`checkpoint-250`, winner)** | **45.24% ± 3.67%** | **49.41%** | **1227** | **97.78%** | **33.33%** | **42.86%** | **7.84%** |
 
-Winner vs base: **41.07% ± 2.91%** vs **34.52% ± 0.84%** (+6.55 pts; 23/56, 21/56, 25/56
-on seeds 42, 43, 44). `sft-v6-onpolicy` Epoch 2 (`checkpoint-196`) measured
-40.48% ± 5.12%; Epoch 1 (`checkpoint-98`) was selected as the winner.
-Training: LoRA `r=64`, `lora_alpha=128`, `use_rslora=true` on `q/k/v/o_proj`,
-lr=1e-5 cosine, max_length=3072, 2 epochs.
+Winner vs base: **48.81% ± 3.04%** vs **35.71% ± 1.46%** (**+13.10 pts** at `max_new_tokens=2048`; 25/56, 29/56, 28/56 on seeds 42, 43, 44) and **45.24% ± 3.67%** vs **34.52% ± 0.84%** (**+10.72 pts** at `max_new_tokens=1536`).
+GSM8K general non-regression (`test`, `n=50`, greedy): **98.0%** (49/50) vs Base **96.0%** (48/50).
+Contamination audit: **PASS** (0 exact matches, 0 8-gram near-duplicates, `max_containment=0.0`).
+Training: LoRA `r=64`, `lora_alpha=128`, `use_rslora=true` on `q/k/v/o_proj`, lr=1e-5 cosine, max_length=4096, 2 epochs.
 
 ## Evaluation (3 seeds, when present)
 
@@ -190,31 +215,28 @@ tags:
 
 Merged checkpoint of `google/gemma-4-26B-A4B-it` after the two-stage Halo pipeline:
 
-1. **Compact-Reasoning SFT (stage 1)** on execution-verified concise solutions — final winner is
-   `sft-v6-onpolicy` Epoch 1 (`/mnt/halo/checkpoints/cfbench-sft-v6-merged`, `checkpoint-98`).
-2. **WhiteCircle-scored Offline GRPO (stage 2)** against `whitecircle_policies.json`.
+1. **Iterative On-Policy STaR Compact-Reasoning SFT** on execution-verified concise solutions — final winner is
+   `sft-v7-onpolicy` Epoch 2 (`/mnt/halo/checkpoints/cfbench-sft-v7-merged`, `checkpoint-250`, 1,018 rows).
+2. **WhiteCircle-scored Offline GRPO ablations** against `whitecircle_policies.json`.
 
 Submitted to the **White Circle Halo Competition** (post-training track `ft-gemma`).
 
 Training data and 3-seed evaluation files:
 [{dataset_repo}](https://huggingface.co/datasets/{dataset_repo})
 
-## Final verified results (56 unseen chronological Codeforces test problems, 800-2400, max_new_tokens=1536, T=0.6, seeds=42,43,44)
+## Final verified results (56 unseen chronological Codeforces test problems, 800-2400, T=0.6, seeds=42,43,44)
 
-| Run | Pass rate (3-seed mean ± std) | No-code | Mean toks | 800-1199 | 1200-1599 | 1600-1999 | 2000-2400 |
+| Protocol & Run | Pass rate (3-seed mean ± std) | No-code | Mean toks | 800-1199 | 1200-1599 | 1600-1999 | 2000-2400 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Base (`google/gemma-4-26B-A4B-it`) | 34.52% ± 0.84% | 63.10% | 1288 | 88.89% | 30.00% | 21.43% | 0.00% |
-| sft-v4-onpolicy Epoch 2 (`checkpoint-156`, previous best) | 39.29% ± 0.00% | 56.55% | 1241 | 91.11% | 30.00% | 28.57% | 7.84% |
-| **sft-v6-onpolicy Epoch 1 (`checkpoint-98`, winner)** | **41.07% ± 2.91%** | 51.79% | 1216 | 93.33% | 40.00% | 23.81% | 9.80% |
+| Base (`2048` toks) | 35.71% ± 1.46% | 60.12% | 1659 | 91.11% | 30.00% | 23.81% | 0.00% |
+| **`sft-v7-onpolicy` Ep2 (`2048` toks, winner)** | **48.81% ± 3.04%** | **39.29%** | **1457** | **100.00%** | **33.33%** | **52.38%** | **9.80%** |
+| Base (`1536` toks) | 34.52% ± 0.84% | 63.10% | 1288 | 88.89% | 30.00% | 21.43% | 0.00% |
+| **`sft-v7-onpolicy` Ep2 (`1536` toks, winner)** | **45.24% ± 3.67%** | **49.41%** | **1227** | **97.78%** | **33.33%** | **42.86%** | **7.84%** |
 
-Winner vs base: **41.07% ± 2.91%** vs **34.52% ± 0.84%** (+6.55 pts; 23/56, 21/56, 25/56
-on seeds 42, 43, 44). `sft-v6-onpolicy` Epoch 2 (`checkpoint-196`) measured
-40.48% ± 5.12%; Epoch 1 (`checkpoint-98`) was selected as the winner.
-`sft-v6-onpolicy` Epoch 1 trains on 798 examples = 684 intact native Gemma 4 concise passing
-trajectories across `r3 + r2 + r1 + grpo_r2_wc` (including 72 in the 2000-2400 band) plus 114
-hard-band 1600-2400 Mistral/OpenRouter compact-plan teachers
-(LoRA `r=64`, `lora_alpha=128`, `use_rslora=true`, lr=1e-5, 2 epochs, max_length=3072).
-Contamination audit: PASS, 0 exact matches, 0 8-gram near-duplicates (`max_containment=0.0`).
+Winner vs base: **+13.10 pts** at `max_new_tokens=2048` (**48.81% ± 3.04%** vs **35.71% ± 1.46%**; 25/56, 29/56, 28/56 on seeds 42, 43, 44) and **+10.72 pts** at `max_new_tokens=1536` (**45.24% ± 3.67%** vs **34.52% ± 0.84%**).
+`sft-v7-onpolicy` Epoch 2 trains on 1,018 examples = 904 intact native Gemma 4 concise passing trajectories across `r4 + r3 + r2 + r1 + grpo_r3_wc + grpo_r2_wc` plus 114 hard-band 1600-2400 Mistral/OpenRouter compact-plan teachers (LoRA `r=64`, `lora_alpha=128`, `use_rslora=true`, lr=1e-5, 2 epochs, max_length=4096).
+GSM8K general non-regression (`test`, `n=50`, greedy): **98.0%** (49/50) vs Base **96.0%** (48/50).
+Contamination audit: **PASS**, 0 exact matches, 0 8-gram near-duplicates (`max_containment=0.0`).
 
 ## Weights
 
@@ -240,10 +262,10 @@ def _upload_text(api, text: str, repo_id: str, repo_type: str) -> None:
 )
 def publish_dataset(
     repo_id: str = "DevGwardo/halo-cfbench-gemma4-dataset",
-    sft_path: str = "/mnt/halo/cfbench/sft_sft-v6-onpolicy.jsonl",
-    grpo_path: str = "/mnt/halo/cfbench/grpo_r2_wc.jsonl",
-    grpo_r3_path: str = "/mnt/halo/cfbench/grpo_r3_wc.jsonl",
-    audit_path: str = "/mnt/halo/cfbench/contamination_audit_v6.json",
+    sft_path: str = "/mnt/halo/cfbench/sft_sft-v7-onpolicy.jsonl",
+    grpo_path: str = "/mnt/halo/cfbench/grpo_r3_wc.jsonl",
+    grpo_r3_path: str = "/mnt/halo/cfbench/grpo_r4_wc.jsonl",
+    audit_path: str = "/mnt/halo/cfbench/contamination_audit_v7.json",
     private: bool = True,
     dry_run: bool = True,
 ) -> dict:
@@ -336,7 +358,7 @@ def publish_dataset(
     timeout=4 * 3600,
 )
 def publish_model(
-    model_dir: str = "/mnt/halo/checkpoints/cfbench-sft-v6-merged",
+    model_dir: str = "/mnt/halo/checkpoints/cfbench-sft-v7-merged",
     repo_id: str = "DevGwardo/gemma-4-26b-a4b-cfbench",
     private: bool = True,
     dry_run: bool = True,
@@ -380,7 +402,7 @@ def publish_model(
         repo_id=repo_id,
         repo_type="model",
         ignore_patterns=IGNORE_PATTERNS,
-        commit_message="Publish CFBench sft-v6-onpolicy Epoch 1 merged model",
+        commit_message="Publish CFBench sft-v7-onpolicy Epoch 2 merged model (48.81% at 2048 / 45.24% at 1536)",
     )
     _upload_text(api, card, repo_id, "model")  # generated card wins over any folder README
     result["uploaded"] = files
