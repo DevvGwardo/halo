@@ -82,6 +82,27 @@ def _strip_code_fence_docstrings(comp: str, fence_re) -> str:
     return comp[: m.start()] + f"```python\n{cleaned_code}\n```" + comp[m.end() :]
 
 
+def _normalized_code(comp: str, fence_re) -> str:
+    """The fenced code of a completion with per-line trailing whitespace and blank lines dropped."""
+    match = fence_re.search(comp)
+    code = match.group(1) if match else comp
+    lines = [line.rstrip() for line in code.strip().splitlines()]
+    return "\n".join(line for line in lines if line)
+
+
+def _consensus_pick(passing_comps: list[str], fence_re) -> str:
+    """The shortest completion from the largest cluster of identical solutions.
+
+    A group's passing samples usually carry one dominant algorithm written several ways. Picking the
+    largest cluster first keeps the training row on that consensus solution instead of an outlier
+    that happens to pass, and the shortest pick inside it keeps the trace compact.
+    """
+    clusters: dict[str, list[str]] = {}
+    for comp in passing_comps:
+        clusters.setdefault(_normalized_code(comp, fence_re), []).append(comp)
+    return min(max(clusters.values(), key=len), key=len)
+
+
 @app.function(
     image=image,
     gpu="H200",
@@ -98,6 +119,8 @@ def train_sft(
     lr: float = 1e-5,
     keep_reasoning: bool = True,
     max_chars: int = 3600,
+    consensus: bool = False,
+    keep_teacher_scratchpads: bool = False,
 ) -> dict:
     import hashlib
     import re
@@ -138,7 +161,7 @@ def train_sft(
                 if not comp or len(comp) > max_chars or not fence_re.search(comp):
                     skipped_bloat += 1
                     continue
-                clean_comp = _strip_code_fence_docstrings(comp, fence_re)
+                clean_comp = comp if keep_teacher_scratchpads else _strip_code_fence_docstrings(comp, fence_re)
                 if len(clean_comp) > max_chars:
                     skipped_bloat += 1
                     continue
@@ -220,7 +243,7 @@ def train_sft(
                                 passing_comps.append(f"```python\n{cleaned}\n```")
             if not passing_comps:
                 continue
-            best_comp = min(passing_comps, key=len)
+            best_comp = _consensus_pick(passing_comps, fence_re) if consensus else min(passing_comps, key=len)
             if pid:
                 seen_ids.add(pid)
             seen_prompt_hashes.add(ph)
@@ -310,6 +333,8 @@ def main(
     lr: float = 1e-5,
     keep_reasoning: bool = True,
     max_chars: int = 3600,
+    consensus: bool = False,
+    keep_teacher_scratchpads: bool = False,
 ) -> None:
     res = train_sft.remote(
         inputs=inputs,
@@ -320,6 +345,8 @@ def main(
         lr=lr,
         keep_reasoning=keep_reasoning,
         max_chars=max_chars,
+        consensus=consensus,
+        keep_teacher_scratchpads=keep_teacher_scratchpads,
     )
     print(json.dumps(res, indent=2))
     if res["returncode"] != 0:
