@@ -24,10 +24,11 @@
   - **Public HF Repos:** `https://huggingface.co/DevGwardo/gemma-4-26b-a4b-cfbench` & `https://huggingface.co/datasets/DevGwardo/halo-cfbench-gemma4-dataset` (both still hold the `sft-v7` artifacts; the `sft-v8` upload is unpublished until the participant approves it)
   - **Data Integrity:** `contamination_audit_v8_val200.json` and `contamination_audit_v8_test56.json` = **`PASS`** (`0` exact matches, `0` flagged 8-gram pairs, `max_containment = 0.0` across all `2,402` rows against both the `200`-problem selection split and the `56` held-out test problems)
   - **General-Capability Non-Regression (GSM8K `test`, `n=50`, greedy):** Base `96.0%` (`48/50`) | `sft-v4-merged` `96.0%` | `sft-v6-merged` `96.0%` | `sft-v7-merged` `98.0%` (`gsm8k_sft_v7.json`) | **`sft-v8-merged` `96.0%` (`48/50`, `gsm8k_sft_v8.json`)** — `2.0 pts` below `sft-v7`, equal to Base, and on the Gate 3 floor
+  - **Rejected challenger (Step 3D, 2026-12-07):** `ab-arm-wc` Ep2 (`checkpoint-212`, `864` rows) merged at `/mnt/halo/checkpoints/cfbench-sft-v8-wc-merged` measures **`53.57% ± 2.52%`** at `2048` (**`+2.38 pts`** over the champion, `29/32/29`, exact parity with the unmerged adapter), **`40.48% ± 1.68%`** at `1536` (**`-2.38 pts`**), and GSM8K **`94.0%`** (`47/50`). It is the best `2048` number measured here but fails the `96.0%` general-capability floor, so **`sft-v8` stays champion** and no manifest field changed
 
 ---
 
-## Verified 3-Seed Evaluation Leaderboard (22 Runs)
+## Verified 3-Seed Evaluation Leaderboard (24 Runs)
 
 Evaluation protocol: `56` unseen chronological Codeforces test problems (`open-r1/codeforces`, `verifiable`, `test` split, ratings `800–2400`, `min_tests=3`), `temperature=0.6`, `top_p=0.95`, `seeds=42,43,44`.
 
@@ -39,6 +40,7 @@ Evaluation protocol: `56` unseen chronological Codeforces test problems (`open-r
 | `sft-v6-onpolicy` Ep1 (`merged`) | `sft_v6_2048_eval_3seed.json` | `47.02% ± 2.23%` | `44.05%` | `1,482` | `93.33%` | `40.00%` | `45.24%` | `11.76%` |
 | `sft-v7-onpolicy` Ep2 (`ckpt-250`) | `sft_v7_ep2_2048_eval_3seed.json` | `48.81% ± 3.04%` | `39.29%` | `1,457` | `100.00%` | `33.33%` | `52.38%` | `9.80%` |
 | **WINNER: `sft-v8-onpolicy` Ep2 (`ckpt-590`, 2,402 rows)** | `sft_v8_ep2_2048_eval_3seed.json` | **`51.19% ± 2.23%`** | **`35.71%`** | **`1,455`** | **`100.00%`** | **`36.67%`** | **`52.38%`** | **`15.69%`** |
+| `ab-arm-wc` Ep2 (`ckpt-212`, 864 rows, merged) — best `2048` measured, **rejected on GSM8K** | `wc_merged_2048_eval_3seed.json` | `53.57% ± 2.52%` | `36.91%` | `1,440` | `97.78%` | `40.00%` | `57.14%` | `19.61%` |
 
 ### B. Compact-Budget `max_new_tokens=1536` Protocol (Full Ablation Ladder)
 
@@ -62,6 +64,7 @@ Evaluation protocol: `56` unseen chronological Codeforces test problems (`open-r
 | `sft-v7-onpolicy` Epoch 1 (`ckpt-125`) | `sft_v7_ep1_eval_3seed.json` | `41.67% ± 0.84%` | `51.19%` | `1,218` | `91.11%` | `33.33%` | `33.33%` | `9.80%` |
 | **WINNER (`1536`): `sft-v7-onpolicy` Ep2 (`ckpt-250`)** | `sft_v7_ep2_eval_3seed.json` | **`45.24% ± 3.67%`** | **`49.41%`** | **`1,227`** | **`97.78%`** | **`33.33%`** | **`42.86%`** | **`7.84%`** |
 | `sft-v8-onpolicy` Ep2 (`ckpt-590`, 2,402 rows) | `sft_v8_ep2_eval_3seed.json` | `42.86% ± 2.91%` | `51.79%` | `1,244` | `91.11%` | `36.67%` | `35.71%` | `9.80%` |
+| `ab-arm-wc` Ep2 (`ckpt-212`, 864 rows, merged) | `wc_merged_1536_eval_3seed.json` | `40.48% ± 1.68%` | `51.79%` | `1,224` | `91.11%` | `30.00%` | `33.33%` | `7.84%` |
 
 ---
 
@@ -229,12 +232,50 @@ ordering is the outlier. The defensible claim: WC ranking buys concision and har
 official protocol agrees; the selection split does not reproduce it.
 
 **Flagged for the participant.** The `53.57%` arm is a *higher* official number than the promoted
-champion's `51.19%`, on `864` rows instead of `2,402`. It was trained once and has no `1536` run and no
-GSM8K check, so it cannot be promoted as it stands, and the `1.33`-problem mean gap (`29/32/29` vs
+champion's `51.19%`, on `864` rows instead of `2,402`. The `1.33`-problem mean gap (`29/32/29` vs
 `27/29/30`) is not separable at `n=56`. The result argues that the `r5` block should be *ranked* the way
 the WC arm ranks it, which is a rebuild of `sft-v8`'s first 1,267 rows and a retrain — a decision for the
 next session, not something to switch on this evidence. Artifacts: `ab_arm_wc_2048_eval_3seed.json`,
 `ab_arm_exec_2048_eval_3seed.json`.
+
+### Step 3D — `ab-arm-wc` closed out on the merged checkpoint, **not promoted**
+
+Completed 2026-12-07. The `53.57%` was measured on the *unmerged* LoRA adapter
+(`--adapter .../cfbench-ab-arm-wc/checkpoint-212`), so it needed a merged artifact to be a promotable
+checkpoint. `cfbench/merge_ckpt_modal.py --tag sft-v8-wc-merged --adapters
+/mnt/halo/checkpoints/cfbench-ab-arm-wc/checkpoint-212` wrote
+`/mnt/halo/checkpoints/cfbench-sft-v8-wc-merged` (`Gemma4ForConditionalGeneration`, `AutoProcessor` loads,
+`<|channel>thought\n<channel|>` tail, `115` adapted modules, `51.61 GB`, `25.4 s` load / `0.8 s` merge /
+`48.9 s` save).
+
+**Merged parity is exact.** Re-running official `eval.py` on the merged directory reproduces the adapter
+number to the digit — `53.57% ± 2.52%` (`29/32/29`), `no_code 36.91%`, and identical per-seed mean tokens
+(`1,456.6 / 1,410.2 / 1,454.3`) and per-band values. The adapter merge inside `eval.py` and
+`merge_ckpt_modal.py` therefore agree, and the `53.57%` is a property of the checkpoint, not of the
+harness.
+
+| Protocol (`test_56`, seeds `42/43/44`) | Base | `sft-v7` Ep2 | `sft-v8` Ep2 | **`ab-arm-wc` Ep2** | Δ vs `sft-v8` |
+|---|---:|---:|---:|---:|---:|
+| `max_new_tokens=2048` | `35.71%` | `48.81%` | `51.19%` | **`53.57% ± 2.52%`** (`29/32/29`) | **`+2.38`** |
+| `max_new_tokens=1536` | `34.52%` | `45.24%` | `42.86%` | `40.48% ± 1.68%` (`22/24/22`) | **`-2.38`** |
+| GSM8K (`n=50`, greedy) | `96.0%` | `98.0%` | `96.0%` | **`94.0%`** (`47/50`) | **`-2.0`** |
+
+`2048` bands: `97.78 / 40.00 / 57.14 / 19.61`, `no_code 36.91%`, `1,440` mean tokens — i.e. `-2.22 pts`
+on `800–1199` (`44/45` seed-problem pairs vs `45/45`) and `+3.33 / +4.76 / +3.92` on `1200–1599 /
+1600–1999 / 2000–2400` against the champion. `1536` bands: `91.11 / 30.00 / 33.33 / 7.84`,
+`no_code 51.79%`, `1,224` mean tokens, equal on `800–1199` and worse on every band above it.
+
+**Verdict: do not promote. `sft-v8-onpolicy` Ep2 (`51.19%`) stays champion.** The arm now has every
+number it was missing, and it fails the general-capability floor (`94.0% < 96.0%`, three genuine misses
+at `idx` `8/12/43` — `pred 4` vs gold `45` is an arithmetic error, not an extraction artifact). Its
+`2048` gain and its `1536` loss are the same `2.38 pts`, and `800–1199` gives back a point, so the
+checkpoint trades one budget for the other rather than raising the floor; with GSM8K also down, there is
+no configuration in which it beats the champion across all three gates. Recorded rather than hidden: the
+`864`-row WC-ranked arm is the best `2048` number this project has measured, and it is the evidence for
+ranking the `r5` block on a rebuilt `2,402`-row set — a retrain, not a manifest switch. Artifacts:
+`wc_merged_2048_eval_3seed.json`, `wc_merged_1536_eval_3seed.json`, `gsm8k_wc_merged.json`. Merged:
+`/mnt/halo/checkpoints/cfbench-sft-v8-wc-merged`; recipe `/mnt/halo/configs/cfbench-ab-arm-wc.yaml`
+(`train_sft_modal.py --prebuilt-dataset /mnt/halo/cfbench/ab_arm_wc.jsonl --tag ab-arm-wc --epochs 2`).
 
 ### Step 3B/3C — `sft-v8` sweep, val selection, soup
 
@@ -293,6 +334,13 @@ Artifacts: `sft_v8_ep2_2048_eval_3seed.json`, `sft_v8_ep2_eval_3seed.json`, `gsm
 `fast_eval/ab-{wc,exec}_{val200,test}_2048_fast.json`. Merged: `/mnt/halo/checkpoints/cfbench-sft-v8-merged`.
 Recipe: `cfbench/configs/cfbench-sft-v8-onpolicy.yaml`, rendered from `train_sft_modal.py --tag
 sft-v8-run1` and identical to the `sft-v7` recipe except dataset and output dir (verified by diff).
+
+The competing `ab-arm-wc` arm was then taken through the same three gates on its merged checkpoint
+(Step 3D): `53.57% ± 2.52%` at `2048` (**`+2.38 pts`** over the champion, reproduced exactly on the
+merged directory), `40.48% ± 1.68%` at `1536` (**`-2.38 pts`**), and GSM8K **`94.0%`** (`-2.0 pts`, below
+the floor). It clears the `2048` bar and fails general non-regression, so **`sft-v8` keeps the title**.
+Artifacts: `wc_merged_2048_eval_3seed.json`, `wc_merged_1536_eval_3seed.json`, `gsm8k_wc_merged.json`;
+merged `/mnt/halo/checkpoints/cfbench-sft-v8-wc-merged`.
 
 ---
 

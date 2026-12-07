@@ -14,8 +14,8 @@ that loads, and the `<|channel>thought\\n<channel|>` thinking-off tail of `apply
 merge is proved equivalent to one produced by the project's earlier tooling.
 
 Run:
-    modal run cfbench/merge_ckpt_modal.py --tag ab-arm-wc-ep2 \\
-        --adapters /mnt/halo/checkpoints/cfbench-ab-arm-wc/checkpoint-108
+    modal run cfbench/merge_ckpt_modal.py --tag sft-v8-wc-merged \
+        --adapters /mnt/halo/checkpoints/cfbench-ab-arm-wc/checkpoint-212
     modal run cfbench/merge_ckpt_modal.py --tag sft-v8-soup --overwrite \\
         --adapters /mnt/halo/checkpoints/cfbench-sft-v8-run1/checkpoint-588,/mnt/halo/checkpoints/cfbench-sft-v8-run2/checkpoint-588 \\
         --weights 0.5,0.5
