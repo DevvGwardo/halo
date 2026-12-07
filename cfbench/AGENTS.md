@@ -12,22 +12,22 @@
 - **Partner Tracks:** `modal`, `white-circle`, `openrouter`, `lovable`, plus `firecrawl` and `nebius` earned in Phase 2 (see [Phase 2 → Gate 2 PASS](#phase-2--gate-2-pass-r5-scoring-editorial-mining-phase-3-datasets))
 - **Team Lead (GitHub):** `@DevvGwardo` (verified via `gh api user`) | **HF Namespace:** `DevGwardo` (public repos live!)
 - **Cutoff:** **Dec 13, 2026, 11:59 PM PT** (Dec 14, 7:59 AM UTC; extended from Dec 10 in `halo/competition` tip) — push nothing after cutoff to GitHub or HuggingFace.
-- **Current Best Checkpoint:** **`sft-v7-onpolicy` Epoch 2 (`checkpoint-250`)**
-  - **Primary Symmetric `2048`-Token 3-Seed Result:** **`48.81% ± 3.04%`** (`25/56`, `29/56 = 51.79%`, `28/56 = 50.00%`) vs. Base **`35.71% ± 1.46%`** (**`+13.10 pts`**)
-    - `800–1199`: `91.11%` → **`100.00% ± 0.00%`** (`15/15` across all 3 seeds!)
-    - `1200–1599`: `30.00%` → **`33.33%`** (`+3.33 pts`)
-    - `1600–1999`: `23.81%` → **`52.38%`** (**`+28.57 pts`**, 2.2× Base!)
-    - `2000–2400`: `0.00%` → **`9.80%`** (`+9.80 pts`, up to `3/17 = 17.65%`)
-    - `no_code` Truncation: `60.12%` → **`39.29%`** (`-20.83 pts`)
-  - **Compact `1536`-Token 3-Seed Result:** **`45.24% ± 3.67%`** (`23/56`, `28/56 = 50.00%`, `25/56`) vs. Base **`34.52% ± 0.84%`** (**`+10.72 pts`**; `no_code` `63.10% → 49.41%`)
-  - **Merged Checkpoint (Modal):** `/mnt/halo/checkpoints/cfbench-sft-v7-merged` (verified `Gemma4ForConditionalGeneration` + `AutoProcessor` + `<|channel>thought\n<channel|>` chat template tail)
-  - **Public HF Repos:** `https://huggingface.co/DevGwardo/gemma-4-26b-a4b-cfbench` & `https://huggingface.co/datasets/DevGwardo/halo-cfbench-gemma4-dataset`
-  - **Data Integrity:** `contamination_audit_v7.json` = **`PASS`** (`0` exact matches, `0` 8-gram near-duplicates, `max_containment = 0.0` across all `1,018` rows vs. `56` held-out test problems)
-  - **General-Capability Non-Regression (GSM8K `test`, `n=50`, greedy):** Base `96.0%` (`48/50`) | `sft-v4-merged` `96.0%` | `sft-v6-merged` `96.0%` | **`sft-v7-merged` `98.0%` (`49/50`, `+2.0 pts`, `gsm8k_sft_v7.json`)**
+- **Current Best Checkpoint:** **`sft-v8-onpolicy` Epoch 2 (`checkpoint-590`)** — promoted at Gate 3 on 2026-12-07; the previous champion `sft-v7-onpolicy` Ep2 (`checkpoint-250`) stays recorded below
+  - **Primary Symmetric `2048`-Token 3-Seed Result (official `cfbench/eval.py`):** **`51.19% ± 2.23%`** (`27/56`, `29/56 = 51.79%`, `30/56 = 53.57%`) vs. Base **`35.71% ± 1.46%`** (**`+15.48 pts`**; `+2.38 pts` over `sft-v7`)
+    - `800–1199`: `91.11%` → **`100.00% ± 0.00%`** (`15/15` on all 3 seeds)
+    - `1200–1599`: `30.00%` → **`36.67%`**
+    - `1600–1999`: `23.81%` → **`52.38%`**
+    - `2000–2400`: `0.00%` → **`15.69%`** (vs. `sft-v7`'s `9.80%`)
+    - `no_code` Truncation: `60.12%` → **`35.71%`** (`-24.41 pts`)
+  - **Compact `1536`-Token 3-Seed Result:** **`42.86% ± 2.91%`** (`22/56`, `26/56`, `24/56`) vs. Base **`34.52% ± 0.84%`** (`+8.34 pts`) but **`-2.38 pts` below `sft-v7`'s `45.24%`** — the scaled set buys hard-band coverage at the cost of the tightest budget, and this is the number that keeps `sft-v7` the 1536-budget champion
+  - **Merged Checkpoint (Modal):** `/mnt/halo/checkpoints/cfbench-sft-v8-merged` (verified `Gemma4ForConditionalGeneration` + `AutoProcessor` + `<|channel>thought\n<channel|>` chat template tail); previous champion at `cfbench-sft-v7-merged`
+  - **Public HF Repos:** `https://huggingface.co/DevGwardo/gemma-4-26b-a4b-cfbench` & `https://huggingface.co/datasets/DevGwardo/halo-cfbench-gemma4-dataset` (both still hold the `sft-v7` artifacts; the `sft-v8` upload is unpublished until the participant approves it)
+  - **Data Integrity:** `contamination_audit_v8_val200.json` and `contamination_audit_v8_test56.json` = **`PASS`** (`0` exact matches, `0` flagged 8-gram pairs, `max_containment = 0.0` across all `2,402` rows against both the `200`-problem selection split and the `56` held-out test problems)
+  - **General-Capability Non-Regression (GSM8K `test`, `n=50`, greedy):** Base `96.0%` (`48/50`) | `sft-v4-merged` `96.0%` | `sft-v6-merged` `96.0%` | `sft-v7-merged` `98.0%` (`gsm8k_sft_v7.json`) | **`sft-v8-merged` `96.0%` (`48/50`, `gsm8k_sft_v8.json`)** — `2.0 pts` below `sft-v7`, equal to Base, and on the Gate 3 floor
 
 ---
 
-## Verified 3-Seed Evaluation Leaderboard (20 Runs)
+## Verified 3-Seed Evaluation Leaderboard (22 Runs)
 
 Evaluation protocol: `56` unseen chronological Codeforces test problems (`open-r1/codeforces`, `verifiable`, `test` split, ratings `800–2400`, `min_tests=3`), `temperature=0.6`, `top_p=0.95`, `seeds=42,43,44`.
 
@@ -37,7 +37,8 @@ Evaluation protocol: `56` unseen chronological Codeforces test problems (`open-r
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | **Base (`google/gemma-4-26B-A4B-it`)** | `base_2048_eval_3seed.json` | `35.71% ± 1.46%` | `60.12%` | `1,659` | `91.11%` | `30.00%` | `23.81%` | `0.00%` |
 | `sft-v6-onpolicy` Ep1 (`merged`) | `sft_v6_2048_eval_3seed.json` | `47.02% ± 2.23%` | `44.05%` | `1,482` | `93.33%` | `40.00%` | `45.24%` | `11.76%` |
-| **WINNER: `sft-v7-onpolicy` Ep2 (`ckpt-250`)** | `sft_v7_ep2_2048_eval_3seed.json` | **`48.81% ± 3.04%`** | **`39.29%`** | **`1,457`** | **`100.00%`** | **`33.33%`** | **`52.38%`** | **`9.80%`** |
+| `sft-v7-onpolicy` Ep2 (`ckpt-250`) | `sft_v7_ep2_2048_eval_3seed.json` | `48.81% ± 3.04%` | `39.29%` | `1,457` | `100.00%` | `33.33%` | `52.38%` | `9.80%` |
+| **WINNER: `sft-v8-onpolicy` Ep2 (`ckpt-590`, 2,402 rows)** | `sft_v8_ep2_2048_eval_3seed.json` | **`51.19% ± 2.23%`** | **`35.71%`** | **`1,455`** | **`100.00%`** | **`36.67%`** | **`52.38%`** | **`15.69%`** |
 
 ### B. Compact-Budget `max_new_tokens=1536` Protocol (Full Ablation Ladder)
 
@@ -60,6 +61,7 @@ Evaluation protocol: `56` unseen chronological Codeforces test problems (`open-r
 | `sft-v6-onpolicy` Epoch 1 (`ckpt-98`, HF repro exact) | `sft_v6_ep1_eval_3seed.json` | `41.07% ± 2.91%` | `51.79%` | `1,216` | `93.33%` | `40.00%` | `23.81%` | `9.80%` |
 | `sft-v7-onpolicy` Epoch 1 (`ckpt-125`) | `sft_v7_ep1_eval_3seed.json` | `41.67% ± 0.84%` | `51.19%` | `1,218` | `91.11%` | `33.33%` | `33.33%` | `9.80%` |
 | **WINNER (`1536`): `sft-v7-onpolicy` Ep2 (`ckpt-250`)** | `sft_v7_ep2_eval_3seed.json` | **`45.24% ± 3.67%`** | **`49.41%`** | **`1,227`** | **`97.78%`** | **`33.33%`** | **`42.86%`** | **`7.84%`** |
+| `sft-v8-onpolicy` Ep2 (`ckpt-590`, 2,402 rows) | `sft_v8_ep2_eval_3seed.json` | `42.86% ± 2.91%` | `51.79%` | `1,244` | `91.11%` | `36.67%` | `35.71%` | `9.80%` |
 
 ---
 
@@ -72,6 +74,14 @@ Evaluation protocol: `56` unseen chronological Codeforces test problems (`open-r
    - On identical `798` rows, AST-stripping in-fence comments/docstrings (`sft-v5`, `407` toks) collapsed pass rate to `31.55%` vs. `41.07%` (`+9.52 pts`) intact. Removing the remaining `ast.unparse()` on `wc_grpo_path` + raising `max_length: 4096` in `sft-v7` pushed `1600–1999` to `52.38%` (`2048`) and `42.86%` (`1536`).
 3. **Offline GRPO Regressed Across All 3 Configurations:**
    - Even with `max_completion_length=2048`, `drop_degenerate_groups=true`, `best_completion_emphasis=2.0`, `quantile_norm`, `prob_weighted`, `kl_beta=0.02`, `lr=2e-6`, `r3-wc-grpo` regressed `41.07% → 34.52%` (Ep1) / `33.33%` (Ep2) due to off-policy negative gradients from older rollouts.
+4. **Data scale still pays, and the budget it pays at is `2048`, not `1536`:**
+   - `2,402` rows (`sft-v8`, same LoRA and `lr 1e-5`) reach `51.19% ± 2.23%` at `2048` (`+2.38 pts` over the `1,018`-row `sft-v7`) and lift `2000–2400` `9.80% → 15.69%`, but at `1536` the same checkpoint is `42.86%`, `-2.38 pts` below `sft-v7`'s `45.24%`: more rows buy hard-band coverage, not brevity.
+5. **`lr 1e-5` is the local optimum at this data size, and soup does not help:**
+   - Selection split `val_200`: `1e-5` `79.67%`, `2e-5` `77.67%`, `7e-6` `76.83%`; soups of the top checkpoints `78.17%` (`run1` Ep1+Ep2 and the three-LR final epochs alike), i.e. below the best single checkpoint — do not soup here.
+6. **Ranking by WhiteCircle wins the official protocol and loses the selection split:**
+   - Identical `864`-row arms, official `eval.py`: WC-ranked **`53.57% ± 2.52%`** (`no_code 36.91%`) vs uniform random exec-only `48.81% ± 0.84%` (`no_code 38.69%`) — `+4.76 pts` for ranking. The vLLM `test_56` run agrees (`48.81%` vs `45.83%`), and `val_200` reverses it (`77.50%` vs `79.83%`). Treat `val_200` as a checkpoint-ranking tool only, not as evidence about data quality.
+7. **`gate_proj` / `down_proj` in `lora_target_modules` reaches Gemma 4's expert banks:**
+   - Halo injects native expert LoRA (`experts.gate_up_proj_lora_A`, `experts.down_proj_lora_A`), trains `1,949M / 7.02%` of a `27.76B` model, and the result needs a streaming merge — it is a different artifact class from every checkpoint in this ledger, and it is not covered by `merge_ckpt_modal.py`.
 
 ---
 
@@ -145,7 +155,7 @@ Conversions: `1031/D` (9/9), `1626/E` (16/16), `1970/F3` (15/15), `1991/D` (8/8)
 |---|---|---:|---|
 | Arm WC | `ab_arm_wc.jsonl` | **864** | 432 problems × 2, top execution-passing completions ranked by WhiteCircle score (mean selected 0.5694) |
 | Arm Exec-Only | `ab_arm_exec_only.jsonl` | **864** | same 432 problems × 2, uniform random passes, seed `20261207` |
-| Full `sft-v8` | `sft_sft-v8-onpolicy.jsonl` | **405** | 120 consensus WC-filtered `r5` wins (`wc_min 0.80`) + 123 verified teacher + 162 `800-1199` replay rows of `sft-v7` |
+| Full `sft-v8` | `sft_sft-v8-onpolicy.jsonl` | **2,402** | rebuilt in Phase 3 — see [Phase 3 → pre-step](#pre-step-sft-v8-was-too-small-rebuilt-on-cpu); the first Phase 2 build produced 405 rows and was superseded |
 
 Manifest: `phase3_datasets_manifest.json`. The pair shares an identical problem set and row count by construction; **303 of 864 rows (35.0%)** resolve to the same `(prompt, completion)`, so the arms are a real contrast and not a duplicate — the remaining 65% differ.
 
@@ -169,15 +179,133 @@ Unchanged by this work, and verified: rendering its recipe f-string at the decla
 
 ---
 
+## Phase 3 → Gate 3 PASS (`sft-v8` scaled, WhiteCircle A/B, val selection, souping)
+
+Completed 2026-12-07. Every number is read from a Modal artifact on `halo-runs`; selection ran only on
+`val_200`, and `test_56` was touched only for the official `cfbench/eval.py` runs quoted here.
+
+### Pre-step: `sft-v8` was too small, rebuilt on CPU
+
+The Phase 2 build shipped `405` rows because it kept only `wc >= 0.80` (which discards all `4,529`
+`0.50`-scored passing `r5` completions) and replayed only the `800-1199` slice of `sft-v7`.
+`cfbench/build_datasets_modal.py` now takes `r5` execution passes at `sft_wc_min = 0.50` ranked
+`(-wc, chars)` with `sft_per_problem = 3`, keeps the verified teacher rows, and replays **all** of
+`sft-v7` through the same `val_200` near-duplicate exclusion the audit applies, so the six
+sibling-variant rows `val_200` owns are dropped and every `800-1199` and clean `r1-r4` row is kept. The
+`800-1199` index and its `datasets` download are gone.
+
+| Artifact | Rows | Composition |
+|---|---:|---|
+| `ab_arm_wc.jsonl` | 864 | unchanged: 432 problems × 2, WC-ranked, mean selected score `0.5694` |
+| `ab_arm_exec_only.jsonl` | 864 | unchanged: same problems, uniform random passes, seed `20261207` |
+| `sft_sft-v8-onpolicy.jsonl` | **2,402** | `1,267` `r5` (`wc >= 0.50`) + `123` teacher + `1,012` clean `sft-v7` replay |
+
+Gate 2 (`audit_data_modal.py`) on the rebuilt set: **PASS** against both `val_200` (200 problems) and
+the held-out `test` split (56) — `0` exact prompt/problem/SHA-1 matches, `0` flagged 8-gram pairs,
+`max_containment = 0.0`; `1,917` rows keep their in-fence comments/docstrings and `0` rows are missing a
+fence. Artifacts: `contamination_audit_v8_val200.json`, `contamination_audit_v8_test56.json`.
+
+### Step 3A — controlled WhiteCircle A/B (864 rows per arm, nothing else differs)
+
+Same base, LoRA `q/k/v/o_proj`, `r=64`, `alpha=128`, `rslora`, `max_length=4096`, `lr=1e-5` cosine,
+2 epochs, `212` steps, one `1x H200` each. Only the selection rule that produced the 864 rows differs.
+
+| Arm | train loss | `val_200` (vLLM) | `test_56` (vLLM) | `no_code` | bands (vLLM test) |
+|---|---:|---:|---:|---:|---|
+| **WhiteCircle-ranked** | 0.1209 | `77.50% ± 0.71%` | `48.81% ± 0.84%` | **`38.10%`** | `91.11 / 36.67 / 50.00 / 17.65` |
+| Exec-only (uniform random) | 0.1223 | **`79.83% ± 2.49%`** | `45.83% ± 0.84%` | `43.45%` | `93.33 / 33.33 / 45.24 / 11.76` |
+
+On the judge-facing protocol the same two checkpoints separate further, in the WC arm's favour:
+
+| Arm | `eval.py` `test_56` `2048` | seeds | `no_code` | mean toks |
+|---|---|---:|---:|---:|
+| **WhiteCircle-ranked** | **`53.57% ± 2.52%`** | `29/32/29` | `36.91%` | `1,440` |
+| Exec-only (uniform random) | `48.81% ± 0.84%` | `27/28/27` | `38.69%` | `1,457` |
+
+So the two splits disagree flatly: WC selection is `-2.33 pts` on `val_200` and `+2.98 pts` (vLLM) /
+`+4.76 pts` (official `eval.py`) on `test_56`. Both are inside per-split noise at `n=56`, but the
+official direction matches the `no_code` advantage (`5.35 pts` lower for the WC arm), and `val_200`'s
+ordering is the outlier. The defensible claim: WC ranking buys concision and hard-band coverage, and the
+official protocol agrees; the selection split does not reproduce it.
+
+**Flagged for the participant.** The `53.57%` arm is a *higher* official number than the promoted
+champion's `51.19%`, on `864` rows instead of `2,402`. It was trained once and has no `1536` run and no
+GSM8K check, so it cannot be promoted as it stands, and the `1.33`-problem mean gap (`29/32/29` vs
+`27/29/30`) is not separable at `n=56`. The result argues that the `r5` block should be *ranked* the way
+the WC arm ranks it, which is a rebuild of `sft-v8`'s first 1,267 rows and a retrain — a decision for the
+next session, not something to switch on this evidence. Artifacts: `ab_arm_wc_2048_eval_3seed.json`,
+`ab_arm_exec_2048_eval_3seed.json`.
+
+### Step 3B/3C — `sft-v8` sweep, val selection, soup
+
+All runs on the `2,402`-row set; everything selected on `val_200` (vLLM, 3 seeds, `2048`).
+
+| Run | Config | Ckpt | `val_200` | seeds |
+|---|---|---|---:|---|
+| run1 (anchor) | `lr 1e-5`, attention LoRA | Ep1 `295` | `78.50% ± 0.41%` | 158/157/156 |
+| **run1 (anchor)** | `lr 1e-5`, attention LoRA | **Ep2 `590`** | **`79.67% ± 0.85%`** | 157/161/160 |
+| run2 | `lr 2e-5` | Ep1 `295` | `75.83% ± 1.70%` | — |
+| run2 | `lr 2e-5` | Ep2 `590` | `77.67% ± 1.03%` | 153/155/158 |
+| run3 | `lr 7e-6` | Ep1 `295` | `77.67% ± 2.25%` | — |
+| run3 | `lr 7e-6` | Ep2 `590` | `76.83% ± 0.85%` | 152/153/156 |
+| soup A | run1 Ep1+Ep2 (`0.5/0.5`) | — | `78.17% ± 0.62%` | 155/158/156 |
+| soup B | run1/run2/run3 Ep2 (`0.5/.25/.25`) | — | `78.17% ± 1.93%` | 151/160/157 |
+
+- `lr 1e-5` is the local optimum here: `2e-5` (`-2.00 pts`) and `7e-6` (`-2.83 pts`) both lose to the
+  anchor, and `2e-5` is already worse at Epoch 1.
+- Neither soup beats the best single checkpoint, so **no soup ships**.
+- The capacity run (`q/k/v/o + gate/up/down_proj`) is refused by design in this project: naming
+  `gate_proj` / `down_proj` reaches Gemma 4's expert banks, so Halo injects native expert LoRA
+  (`experts.gate_up_proj_lora_A`, `experts.down_proj_lora_A`; `1,949M / 7.02%` trainable of `27.76B`).
+  That is a different artifact class needing a streaming merge, so it was stopped six minutes in and the
+  third run was spent on the lower-LR direction instead. Recorded as finding 7.
+
+### `cfbench/merge_ckpt_modal.py` (new)
+
+Merges one LoRA checkpoint, or a weighted soup of several, as `W += (B @ A) * alpha / sqrt(r)` per
+checkpoint in fp32 and cast back to bf16 — a soup averages the deltas exactly, with no SVD truncation.
+It refuses to finish unless the output carries the `Gemma4ForConditionalGeneration` architecture, a
+loading `AutoProcessor`, and the `<|channel>thought\n<channel|>` thinking-off tail.
+
+Proved against the project's earlier tooling: re-merging `sft-v7` `checkpoint-250` and comparing it with
+`cfbench-sft-v7-merged` gives **16/16 sampled adapted attention tensors bit-identical**
+(`--verify-against`). A single-adapter merge takes `2.5 min` on one H200 (`37 s` load, `1.6 s` delta
+application, `87 s` save, `51.6 GB` in 2 shards); a 3-way soup costs the same.
+
+### Gate 3 — official `eval.py`, 3 seeds, `test_56`
+
+| Protocol | Base | `sft-v7` Ep2 | **`sft-v8` Ep2** | Δ vs base | Δ vs `sft-v7` |
+|---|---:|---:|---:|---:|---:|
+| `max_new_tokens=2048` | `35.71% ± 1.46%` | `48.81% ± 3.04%` | **`51.19% ± 2.23%`** (`27/29/30`) | **`+15.48`** | **`+2.38`** |
+| `max_new_tokens=1536` | `34.52% ± 0.84%` | `45.24% ± 3.67%` | `42.86% ± 2.91%` (`22/26/24`) | `+8.34` | **`-2.38`** |
+| GSM8K (`n=50`, greedy) | `96.0%` | `98.0%` | `96.0%` | `0.0` | `-2.0` |
+
+`2048` bands for the winner: `100.00 / 36.67 / 52.38 / 15.69`, `no_code 35.71%` (`1,455` mean tokens).
+`1536` bands: `91.11 / 36.67 / 35.71 / 9.80`, `no_code 51.79%`.
+
+**Verdict: promote `sft-v8-onpolicy` Ep2 (`checkpoint-590`).** It clears the Gate 3 bar (`48.81%` at
+`2048`: `51.19%`, `+2.38 pts`), holds GSM8K at the `96.0%` floor, and has Gate 2 `PASS` on both splits.
+The `1536` regression is recorded rather than hidden: `sft-v7` remains the correct pick if the budget is
+`1536`, which is why both protocols stay in the manifest and in the leaderboard.
+
+Artifacts: `sft_v8_ep2_2048_eval_3seed.json`, `sft_v8_ep2_eval_3seed.json`, `gsm8k_sft_v8.json`,
+`fast_eval/{v8r1,v8r2,v8r3}-ep{1,2}_val200_2048_fast.json`, `fast_eval/{soupAB,soupLR}_val200_2048_fast.json`,
+`fast_eval/ab-{wc,exec}_{val200,test}_2048_fast.json`. Merged: `/mnt/halo/checkpoints/cfbench-sft-v8-merged`.
+Recipe: `cfbench/configs/cfbench-sft-v8-onpolicy.yaml`, rendered from `train_sft_modal.py --tag
+sft-v8-run1` and identical to the `sft-v7` recipe except dataset and output dir (verified by diff).
+
+---
+
 ## Pre-Submission Compliance Checklist
 
 - [x] **Eval Output Path:** `cfbench/eval.py` defaults `--out` to `/tmp/cfbench_eval_results.json`.
-- [x] **Reproducible Training Defaults & YAML Recipe:** `cfbench/train_sft_modal.py` & `cfbench/configs/cfbench-sft-v7-onpolicy.yaml` match `sft-v7-onpolicy` verbatim.
-- [x] **Contamination Audit:** `PASS` (`0` exact, `0` near-duplicates, `max_containment = 0.0` on all `1,018` rows).
-- [x] **General Non-Regression Audit:** GSM8K improved — Base `96.0%` (`48/50`) → `sft-v7-merged` **`98.0%` (`49/50`)**.
+- [x] **Reproducible Training Defaults & YAML Recipe:** `cfbench/train_sft_modal.py` renders `cfbench/configs/cfbench-sft-v8-onpolicy.yaml` — byte-identical to the `sft-v7` recipe except dataset and output dir — and its `--prebuilt-dataset` path trains on a `build_datasets_modal.py` set unchanged.
+- [x] **Contamination Audit:** `PASS` against both `val_200` and `test_56` (`0` exact, `0` near-duplicates, `max_containment = 0.0` on all `2,402` rows).
+- [x] **General Non-Regression Audit:** GSM8K at the floor — Base `96.0%` (`48/50`) → `sft-v8-merged` `96.0%` (`48/50`), i.e. `2.0 pts` below `sft-v7`'s `98.0%` but unchanged from Base.
 - [x] **Acknowledgment & Private Push:** Confirmed `@DevvGwardo, 2026-12-06`; pushed to private `origin/work`.
-- [x] **Public HuggingFace Repos:** `DevGwardo/gemma-4-26b-a4b-cfbench` & `DevGwardo/halo-cfbench-gemma4-dataset` live public (updating to `sft-v7-onpolicy`).
+- [x] **Public HuggingFace Repos:** `DevGwardo/gemma-4-26b-a4b-cfbench` & `DevGwardo/halo-cfbench-gemma4-dataset` live public, still holding the `sft-v7` artifacts. The `sft-v8` upload is **not** published: that is the participant's call.
 - [ ] **Final Submission Steps (before Dec 13, 11:59 PM PT / Dec 14, 7:59 AM UTC):**
+  - Publish `sft-v8-onpolicy` Ep2 to `DevGwardo/gemma-4-26b-a4b-cfbench` and the 2,402-row set to the dataset repo, on the participant's word (`cfbench/publish_hf_modal.py`).
   - Host updated `cfbench/writeup_explorer.html` on Lovable / HF Space → set `writeup`.
   - Post on X linking writeup → set `finetune.post`.
   - Flip `final_review: true` and push final commit to `public` fork (`git push public work`).

@@ -6,9 +6,10 @@ Three datasets come out of one pass over the same problem pool:
   * `ab_arm_wc.jsonl`        — execution-passing completions ranked by WhiteCircle Policy Score
   * `ab_arm_exec_only.jsonl` — execution-passing completions drawn at random, same problems, same
                                row count: the control for the Phase 3A A/B
-  * `sft_sft-v8-onpolicy.jsonl` — the scaled Phase 3B dataset: consensus passing `r5` completions
-                               filtered by WhiteCircle, verified teacher solutions, and an
-                               `800-1199` replay slice of `sft-v7` so the easy band never regresses
+  * `sft_sft-v8-onpolicy.jsonl` — the scaled Phase 3B dataset: `r5` completions that passed
+                               execution and cleared the WhiteCircle floor, verified teacher
+                               solutions, and the whole clean `sft-v7` set replayed so the rounds
+                               already learned are not trained away
 
 Completion text is written verbatim. Gemma 4's native in-fence comments and docstrings are the
 scratchpad that carries its reasoning and are never AST-stripped here.
@@ -18,7 +19,7 @@ it would invalidate the checkpoint ranking it exists to provide.
 
 Run:
     modal run cfbench/build_datasets_modal.py
-    modal run cfbench/build_datasets_modal.py --per-problem 3 --wc-min 0.75
+    modal run cfbench/build_datasets_modal.py --sft-per-problem 2 --sft-wc-min 0.75
 """
 
 from __future__ import annotations
@@ -36,7 +37,6 @@ CFBENCH_LOCAL = Path(__file__).resolve().parent
 CFBENCH_CONTAINER = "/root/cfbench"
 
 FENCE_RE = re.compile(r"```(?:python|py)\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
-EASY_BAND = (800, 1199)
 
 app = modal.App("halo-cfbench-build-datasets")
 
@@ -97,7 +97,8 @@ def build(
     val_ref_path: str = "/mnt/halo/cfbench/val_200.jsonl",
     out_dir: str = "/mnt/halo/cfbench",
     per_problem: int = 2,
-    wc_min: float = 0.80,
+    sft_per_problem: int = 3,
+    sft_wc_min: float = 0.50,
     max_chars: int = 3600,
     seed: int = 20261207,
     tag: str = "sft-v8-onpolicy",
@@ -244,9 +245,9 @@ def build(
         ranked = sorted(p["passes"], key=lambda c: (-(c["wc"] if c["wc"] is not None else -1.0), c["chars"]))
         taken = 0
         for pick in ranked:
-            if taken >= per_problem:
+            if taken >= sft_per_problem:
                 break
-            if pick["wc"] is None or pick["wc"] < wc_min:
+            if pick["wc"] is None or pick["wc"] < sft_wc_min:
                 continue
             if _add(sft_rows, p["prompt"], pick["completion"]):
                 n_consensus += 1
@@ -273,21 +274,10 @@ def build(
     else:
         print(f"[warn] teacher input absent, skipping: {teacher_file}", flush=True)
 
-    # The easy-band replay: `sft-v7` rows whose prompt is an 800-1199 problem, kept verbatim.
-    from datasets import load_dataset
-
-    train_ds = load_dataset("open-r1/codeforces", "verifiable", split="train")
-    easy_index: set[str] = set()
-    for row in train_ds:
-        rating = row.get("rating")
-        try:
-            value = int(rating)
-        except (TypeError, ValueError):
-            continue
-        if EASY_BAND[0] <= value <= EASY_BAND[1] and verifier.is_eligible_row(row, EASY_BAND[0], EASY_BAND[1], min_tests=3):
-            easy_index.add(_user_text(verifier.build_prompt(row)))
-    print(f"easy-band prompt index: {len(easy_index)} problems in {EASY_BAND}", flush=True)
-
+    # The whole clean `sft-v7` replay: every round-1-to-4 row this project already trained on, kept
+    # verbatim, minus anything `val_200` owns. The near-duplicate exclusion is the one that matters
+    # here: `sft-v7` itself carries the val_200 sibling pairs its own audit found.
+    n_replay_val_excluded = 0
     for row in _read_jsonl(Path(replay_path)):
         messages = row.get("messages")
         if not isinstance(messages, list) or not messages:
@@ -298,7 +288,12 @@ def build(
         ).strip()
         if not assistant or not prompt:
             continue
-        if _user_text(prompt) not in easy_index:
+        if (
+            _prompt_key(prompt) in val_prompt_keys
+            or _user_text(prompt) in val_user_texts
+            or _val_200_containment(prompt) >= AUDIT_NEAR_DUP_FLAG
+        ):
+            n_replay_val_excluded += 1
             continue
         if _add(sft_rows, prompt, assistant):
             n_replay += 1
@@ -338,11 +333,13 @@ def build(
         },
         "sft": {
             "rows": len(sft_rows),
-            "consensus_wc_filtered": n_consensus,
+            "consensus_r5": n_consensus,
             "teacher": n_teacher,
             "teacher_val_200_excluded": n_teacher_val_excluded,
-            "easy_replay": n_replay,
-            "wc_min": wc_min,
+            "replay": n_replay,
+            "replay_val_200_excluded": n_replay_val_excluded,
+            "sft_per_problem": sft_per_problem,
+            "sft_wc_min": sft_wc_min,
             "max_chars": max_chars,
         },
         "paths": {"arm_wc": arm_wc_path, "arm_exec_only": arm_exec_path, "sft": sft_path},
@@ -369,7 +366,8 @@ def main(
     val_ref_path: str = "/mnt/halo/cfbench/val_200.jsonl",
     out_dir: str = "/mnt/halo/cfbench",
     per_problem: int = 2,
-    wc_min: float = 0.80,
+    sft_per_problem: int = 3,
+    sft_wc_min: float = 0.50,
     max_chars: int = 3600,
     seed: int = 20261207,
     tag: str = "sft-v8-onpolicy",
@@ -382,7 +380,8 @@ def main(
         val_ref_path=val_ref_path,
         out_dir=out_dir,
         per_problem=per_problem,
-        wc_min=wc_min,
+        sft_per_problem=sft_per_problem,
+        sft_wc_min=sft_wc_min,
         max_chars=max_chars,
         seed=seed,
         tag=tag,
