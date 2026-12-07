@@ -9,7 +9,7 @@
 ## Current Status (Updated: 2026-12-07)
 
 - **Track:** `ft-gemma` | **Base Model:** `google/gemma-4-26B-A4B-it` | **Hardware:** Modal `1x H200`
-- **Partner Tracks:** `modal`, `white-circle`, `openrouter`, `lovable`
+- **Partner Tracks:** `modal`, `white-circle`, `openrouter`, `lovable`, plus `firecrawl` and `nebius` earned in Phase 2 (see [Phase 2 → Gate 2 PASS](#phase-2--gate-2-pass-r5-scoring-editorial-mining-phase-3-datasets))
 - **Team Lead (GitHub):** `@DevvGwardo` (verified via `gh api user`) | **HF Namespace:** `DevGwardo` (public repos live!)
 - **Cutoff:** **Dec 13, 2026, 11:59 PM PT** (Dec 14, 7:59 AM UTC; extended from Dec 10 in `halo/competition` tip) — push nothing after cutoff to GitHub or HuggingFace.
 - **Current Best Checkpoint:** **`sft-v7-onpolicy` Epoch 2 (`checkpoint-250`)**
@@ -104,6 +104,68 @@ Separate from the judge-facing `cfbench/eval.py`, which stays HF-generate on the
 - Speed: 3 seeds × 56 problems in `137.5s` generation+grading against `39 min` for `eval.py` (**17×**); `val_200` runs 200 problems × 3 seeds in `554s`. Model load is `~217s` once per container (`torch.compile` + CUDA graphs), amortized across every model and split in the same job.
 - **vLLM reads `+1.2` to `+3.6` pts high, and the offset is not uniform**, so a vLLM delta understates the HF delta. vLLM numbers are for ranking only; every number that reaches the manifest still comes from `eval.py`.
 - `val_200` by band — `sft-v7`: `98.00 / 88.67 / 76.67 / 46.67` vs Base `95.33 / 85.33 / 53.33 / 38.67`. The mid bands sit near ceiling, so selection sensitivity comes from `1600-1999` and `2000-2400`; read band deltas, not just the mean.
+
+---
+
+## Phase 2 → Gate 2 PASS (`r5` scoring, editorial mining, Phase 3 datasets)
+
+Completed 2026-12-07. Every number below is read from a Modal run artifact on `halo-runs`, not estimated.
+
+### Step 2A — `r5` rollouts (done earlier, re-verified)
+
+`/mnt/halo/cfbench/rollouts_r5.jsonl` — 805 groups / 6,440 completions, **4,911 with `exec_r > 0`**, 1,529 non-passing, 28.75 MB.
+
+### Step 2B — hard-band teacher mining, Nebius Token Factory
+
+- Statement-only pass: **131 / 145** hard-band zero-pass targets verified (**90.34%**) — 109 in `2000-2400`, 22 in `1600-1999`.
+- Editorial pass (`cfbench/mine_editorial_modal.py`, new): the 14 misses, all asserted absent from `val_200` and the held-out `test` split before a request was spent. **4 more conversions** → **135 / 145 (93.10%)**, split 24 in `1600-1999` and 111 in `2000-2400`.
+- `teacher_hardband_r5.jsonl`: 135 rows. Every row passes **every available official test** (capped at 20, `stop_on_fail=False`); the 20-test ceiling is not reached by all problems — the corpus is 51 rows at `n_tests = 20`, median 13, minimum 3. Text is stored verbatim: 46 rows carry in-fence `#` comments, so no scratchpad was AST-stripped.
+
+| Partner | Evidence | Exact count |
+|---|---|---:|
+| Firecrawl (`firecrawl-secret`) | Codeforces editorial lookup for the 14 misses | **23 requests** (14 search + 9 scrape); 9 problems got an editorial, 4 searches returned HTTP 429, 1 had no editorial in the results |
+| Nebius (`nebius-secret`, `DeepSeek-V4.1-Flash-1017-fast`) | hint-conditioned solve + full-depth grade | 14 attempts, **4 conversions (28.57%)**, 2 `empty_content(finish_reason=length)` |
+
+Conversions: `1031/D` (9/9), `1626/E` (16/16), `1970/F3` (15/15), `1991/D` (8/8). Only `1031/D` and `1626/E` had an editorial hint, so the honest attribution is 2 of 4 from the editorial pass proper and 2 from a no-hint retry. Both `firecrawl` and `nebius` are earned for `partner_tracks` / `partner.used` on this evidence; the manifest itself is **not** edited here, because flipping submission fields is the participant's call.
+
+### WhiteCircle scoring of `r5`
+
+`grpo_r5_wc.jsonl` + `grpo_r5_wc.jsonl.raw.jsonl` (per-completion sidecar, the selection input) + `.stats.json`, from `cfbench/score_whitecircle_modal.py`.
+
+- **4,911 / 4,911 scored, 0 errors** (0.0 error rate), 3,704.6 s wall, `wc_weight 0.25`, multiplicative penalty `exec_r * (1 - 0.25 * (1 - wc_r))`.
+- Score histogram: `0.00` × 96, `0.50` × 4,529, `1.00` × 286. Flagged rate **94.18%**; mean score 0.5216 on full passes, 0.5033 on partial.
+- GRPO filter kept **495 / 805 groups**, dropped 310 zero-variance.
+- Policies `cfdb5db0-6a8d-42d0-a0a9-0ccf535a4b11`, `fe313341-98fd-456f-a3ed-2163435c1fd2`, environment `1f1819ad-bda2-4980-83b2-76a0586a4b27`, region `us`.
+
+**Durability, because the previous attempt lost 4,350 completions to a 3,600 s timeout.** The function now runs with `timeout=7200`, resumes from `grpo_r5_wc.jsonl.ckpt.jsonl` (append-only, header pinned to an input fingerprint so a mismatched input fails loud instead of silently reusing), fsyncs every 25 verdicts, and `volume.commit()`s after 500 completions **or** 120 s, whichever comes first, with a heartbeat every 25. That bound was exercised for real: Modal preempted the first container and a manual stop ended another, and both recovered from the checkpoint (246 completions survived the stop). A run is now resumable with the same command, and `--fresh` discards the checkpoint.
+
+### Phase 3 datasets
+
+| Artifact | Path on `/mnt/halo/cfbench/` | Rows | Contents |
+|---|---|---:|---|
+| Arm WC | `ab_arm_wc.jsonl` | **864** | 432 problems × 2, top execution-passing completions ranked by WhiteCircle score (mean selected 0.5694) |
+| Arm Exec-Only | `ab_arm_exec_only.jsonl` | **864** | same 432 problems × 2, uniform random passes, seed `20261207` |
+| Full `sft-v8` | `sft_sft-v8-onpolicy.jsonl` | **405** | 120 consensus WC-filtered `r5` wins (`wc_min 0.80`) + 123 verified teacher + 162 `800-1199` replay rows of `sft-v7` |
+
+Manifest: `phase3_datasets_manifest.json`. The pair shares an identical problem set and row count by construction; **303 of 864 rows (35.0%)** resolve to the same `(prompt, completion)`, so the arms are a real contrast and not a duplicate — the remaining 65% differ.
+
+**`val_200` exclusion bug found and fixed.** `build_datasets_modal.py` excluded `val_200` by id and exact prompt equality only, which misses Codeforces' **sibling testset pairs**: `val_200` holds `1185/C1` while the pool holds `1185/C2` with an effectively identical statement (0.95 8-gram containment). Five such pairs existed (`1185/C1↔C2`, `1384/B1↔B2`, `1614/D1↔D2`, `1582/F1↔F2`, `1968/G1↔G2`, containment 0.63–0.95), so a first build failed Gate 2 on `val_200`. The exclusion now reuses the audit's own 8-gram containment (template removed, flag at 0.30) by importing `_word_ngrams` / `_template_grams` / `NEAR_DUP_FLAG` from `audit_data_modal.py`, and reported **5 problems excluded**, 2 teacher rows dropped. This removes training rows rather than relaxing the check.
+
+### Gate 2 — contamination audit, PASS
+
+| Dataset | vs `val_200` (200 problems) | vs held-out `test` (56 problems) |
+|---|---|---|
+| `ab_arm_wc.jsonl` | **PASS** | **PASS** |
+| `ab_arm_exec_only.jsonl` | **PASS** | **PASS** |
+| `sft_sft-v8-onpolicy.jsonl` | **PASS** | **PASS** |
+
+All six runs: **0** exact matches (normalized prompt, normalized problem, prompt SHA-1), **0** flagged 8-gram pairs, **0** failing pairs, **`max_containment = 0.0`**. Artifacts: `contamination_audit_arm_wc_{val200,test56}.json`, `contamination_audit_arm_exec_{val200,test56}.json`, `contamination_audit_v8_{val200,test56}.json`.
+
+**Known caveat, pre-existing, not introduced here.** Probing `sft_sft-v7-onpolicy.jsonl` against `val_200` returns FAIL — 12 near-duplicate pairs, max containment 0.920 — from the same sibling-variant effect (`1628/D2`, `1846/E2`, `1254/B2`, `1967/B2`, `1264/C` against older hard-band `sft-v7` rows). All observed pairs are hard band (`rating` 1800–2400), none in `800–1199`, so the `sft-v8` replay slice does not inherit them, and `sft-v8` passes. But it means `val_200`-based ranking of the `sft-v7` checkpoint family carries mild optimism on `1600–2400`. Exact id and prompt-SHA-1 exclusion across `val_200` held, as its build asserted; near-duplicate siblings were never asserted.
+
+### `train_sft_modal.py` backwards compatibility
+
+Unchanged by this work, and verified: rendering its recipe f-string at the declared defaults reproduces the committed `cfbench/configs/cfbench-sft-v7-onpolicy.yaml` — **37 / 37 keys identical**, including `<|turn>model\n` template tail, `max_length 4096`, `lora_r 64` / `alpha 128` / rslora, `2.0` epochs, `lr 1e-5`, `test_size 0.02`, `eval_strategy "no"`. `sft-v8` is a `--tag sft-v8-onpolicy` run of the same builder.
 
 ---
 

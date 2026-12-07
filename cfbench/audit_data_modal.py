@@ -48,6 +48,7 @@ NEAR_DUP_FAIL = 0.50
 
 DEFAULT_TRAINING_PATH = "/mnt/halo/cfbench/sft_sft-v4-onpolicy.jsonl"
 DEFAULT_OUT_PATH = "/mnt/halo/cfbench/contamination_audit.json"
+DEFAULT_VAL_REF_PATH = "/mnt/halo/cfbench/val_200.jsonl"
 
 app = modal.App("halo-cfbench-audit")
 
@@ -221,7 +222,17 @@ def _near_dup_pairs(
 
 
 @app.function(image=image, volumes={"/mnt/halo": volume}, cpu=8, memory=16384, timeout=1800)
-def audit(training_path: str = DEFAULT_TRAINING_PATH, out_path: str = DEFAULT_OUT_PATH) -> dict:
+def audit(
+    training_path: str = DEFAULT_TRAINING_PATH,
+    out_path: str = DEFAULT_OUT_PATH,
+    ref_path: str = "",
+) -> dict:
+    """Audit one training JSONL against the held-out test split, or against a local reference JSONL.
+
+    An empty `ref_path` audits against `open-r1/codeforces` `test`, the judge-facing split.
+    A set `ref_path` audits against those problem rows verbatim, so a local selection split
+    (`val_200`) can be checked with the same exact-match and near-duplicate machinery.
+    """
     sys.path.insert(0, "/root")
 
     from datasets import load_dataset
@@ -253,16 +264,34 @@ def audit(training_path: str = DEFAULT_TRAINING_PATH, out_path: str = DEFAULT_OU
 
     print(f"loaded {len(rows)} training rows from {train_file} ({bad_lines} bad lines)", flush=True)
 
-    ds = load_dataset(TEST_DATASET, TEST_CONFIG, split=TEST_SPLIT)
-    test_rows = [
-        dict(row)
-        for row in ds
-        if verifier.is_eligible_row(row, MIN_RATING, MAX_RATING, min_tests=MIN_TESTS)
-    ]
+    if ref_path:
+        ref_file = Path(ref_path)
+        if not ref_file.exists():
+            raise SystemExit(f"reference JSONL not found: {ref_file}")
+        test_rows = [
+            row
+            for row in (
+                json.loads(line)
+                for line in ref_file.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            )
+            if isinstance(row, dict) and row.get("id")
+        ]
+        reference_label = str(ref_file)
+        reference_expected = len(test_rows)
+    else:
+        ds = load_dataset(TEST_DATASET, TEST_CONFIG, split=TEST_SPLIT)
+        test_rows = [
+            dict(row)
+            for row in ds
+            if verifier.is_eligible_row(row, MIN_RATING, MAX_RATING, min_tests=MIN_TESTS)
+        ]
+        reference_label = f"{TEST_DATASET}:{TEST_CONFIG}/{TEST_SPLIT}"
+        reference_expected = EXPECTED_TEST_PROBLEMS
     test_rows.sort(key=lambda r: str(r.get("id", "")))
     if not test_rows:
-        raise SystemExit("no eligible held-out test problems found")
-    print(f"held-out test problems: {len(test_rows)}", flush=True)
+        raise SystemExit("no eligible reference problems found")
+    print(f"reference problems: {len(test_rows)} from {reference_label}", flush=True)
 
     # ---- reference (held-out) side -------------------------------------------------
     test_prompts = [verifier.build_prompt(r)[0]["content"] for r in test_rows]
@@ -379,9 +408,9 @@ def audit(training_path: str = DEFAULT_TRAINING_PATH, out_path: str = DEFAULT_OU
         "training_rows": len(rows),
         "training_bad_lines": bad_lines,
         "training_rows_skipped_no_messages": skipped_no_messages,
-        "test_dataset": f"{TEST_DATASET}:{TEST_CONFIG}/{TEST_SPLIT}",
+        "test_dataset": reference_label,
         "test_problems": len(test_rows),
-        "test_problems_expected": EXPECTED_TEST_PROBLEMS,
+        "test_problems_expected": reference_expected,
         "filters": {"rating": [MIN_RATING, MAX_RATING], "min_tests": MIN_TESTS},
         "composition": {
             "prompt_chars": _dist(prompt_lens),
@@ -425,7 +454,11 @@ def audit(training_path: str = DEFAULT_TRAINING_PATH, out_path: str = DEFAULT_OU
 
 
 @app.local_entrypoint()
-def main(training_path: str = DEFAULT_TRAINING_PATH, out_path: str = DEFAULT_OUT_PATH) -> None:
-    summary = audit.remote(training_path, out_path)
+def main(
+    training_path: str = DEFAULT_TRAINING_PATH,
+    out_path: str = DEFAULT_OUT_PATH,
+    ref_path: str = "",
+) -> None:
+    summary = audit.remote(training_path, out_path, ref_path)
     if summary.get("verdict") != "PASS":
         raise SystemExit(1)
