@@ -6,7 +6,7 @@
 
 ---
 
-## Current Status (Updated: 2026-12-06)
+## Current Status (Updated: 2026-12-07)
 
 - **Track:** `ft-gemma` | **Base Model:** `google/gemma-4-26B-A4B-it` | **Hardware:** Modal `1x H200`
 - **Partner Tracks:** `modal`, `white-circle`, `openrouter`, `lovable`
@@ -75,6 +75,38 @@ Evaluation protocol: `56` unseen chronological Codeforces test problems (`open-r
 
 ---
 
+## Validation Harness: `val_200` + vLLM Fast Eval (Added 2026-12-07)
+
+**Problem it fixes:** checkpoint/LR/soup selection ran on the 56 held-out problems at 39 min per 3-seed run, which is both slow and noisy (`n=56`, per-band `n` between 7 and 17).
+
+### `val_200` — local selection split
+
+- Files: `/mnt/halo/cfbench/val_200.jsonl` and `val_200_manifest.json`; built by `cfbench/build_val_split_modal.py` (CPU only, no GPU).
+- 200 problems, `50` per band (`800-1199`, `1200-1599`, `1600-1999`, `2000-2400`), taken from the newest `35%` of each band of `open-r1/codeforces` `verifiable` / `train`, ordered by `contest_start`.
+- Excludes every problem this project has ever generated data for, by id and by normalized prompt SHA-1 (`1,449` ids from `sft_sft-v*`, `rollouts_r*`, `grpo_r*`, `teacher_*`), plus all 56 held-out test ids. The post-write verification asserts row count, unique ids, band balance and zero id/prompt overlap; all six checks pass.
+- Deterministic: consecutive builds write byte-identical files (`sha256 7f593f2b…` on the contest-number ordering, `e05d4989…` after the switch to `contest_start`).
+- The 56 test problems stay untouched for final evaluation only.
+
+### `cfbench/eval_vllm_modal.py` — selection-time fast eval
+
+Separate from the judge-facing `cfbench/eval.py`, which stays HF-generate on the stock `halo:hopper-1.3.0` image and remains `run.command`. Same rows, prompts (it asserts the `<|channel>thought\n<channel|>` thinking-off tail and refuses any other rendering), sampling settings and full 20-test grading; only generation differs (vLLM instead of `model.generate`).
+
+### Gate 1 — parity and speed (1× H200, `max_new_tokens=2048`, seeds `42,43,44`)
+
+| Model | Split | vLLM | HF `eval.py` (ledger) | Δ |
+|---|---|---:|---:|---:|
+| `sft-v7-merged` | test_56 | `50.00% ± 1.46%` (`27,29,28`) | `48.81% ± 3.04%` (`25,29,28`) | `+1.19` |
+| Base | test_56 | `39.29% ± 1.46%` (`22,23,21`) | `35.71% ± 1.46%` | `+3.58` |
+| `sft-v7-merged` | val_200 | `77.50% ± 1.08%` | — | — |
+| Base | val_200 | `68.17% ± 1.03%` | — | — |
+
+- Seeds `43` and `44` reproduce the ledger exactly on test_56 (`29/56`, `28/56`), and `no_code` lands at `39.28%` vs `39.29%`: same problem set, same rendering, same grader.
+- Speed: 3 seeds × 56 problems in `137.5s` generation+grading against `39 min` for `eval.py` (**17×**); `val_200` runs 200 problems × 3 seeds in `554s`. Model load is `~217s` once per container (`torch.compile` + CUDA graphs), amortized across every model and split in the same job.
+- **vLLM reads `+1.2` to `+3.6` pts high, and the offset is not uniform**, so a vLLM delta understates the HF delta. vLLM numbers are for ranking only; every number that reaches the manifest still comes from `eval.py`.
+- `val_200` by band — `sft-v7`: `98.00 / 88.67 / 76.67 / 46.67` vs Base `95.33 / 85.33 / 53.33 / 38.67`. The mid bands sit near ceiling, so selection sensitivity comes from `1600-1999` and `2000-2400`; read band deltas, not just the mean.
+
+---
+
 ## Pre-Submission Compliance Checklist
 
 - [x] **Eval Output Path:** `cfbench/eval.py` defaults `--out` to `/tmp/cfbench_eval_results.json`.
@@ -87,4 +119,5 @@ Evaluation protocol: `56` unseen chronological Codeforces test problems (`open-r
   - Host updated `cfbench/writeup_explorer.html` on Lovable / HF Space → set `writeup`.
   - Post on X linking writeup → set `finetune.post`.
   - Flip `final_review: true` and push final commit to `public` fork (`git push public work`).
-  - Optional second-track hedge: `ft-inkling` on `thinkingmachines/Inkling-2-Mini` (`1× H200`, Day-1 gate probe on branch `ft-inkling`).
+  - Optional second-track hedge: `ft-inkling` on `thinkingmachines/Inkling-2-Mini` (`1× H200`, Day-1 gate probe on branch `ft-inkling`) — **chosen 2026-12-07**, subject to Gate 4 throughput.
+  - **Credit posture (2026-12-07):** low — one `1× H200` job at a time, smallest fan-out (`k=8`), no `4×`/`8×` multi-GPU runs, no Baseten deploy (so `baseten` stays out of `partner_tracks`).
