@@ -18,7 +18,7 @@ base_commit: "12fac07e14228bdd873c2dd06283f4f0325bb36f"
 # 2. How we run it                                                                              (every track)
 # ------------------------------------------------------------------------------------------------------------
 run:
-  command: "python3 cfbench/eval.py --model DevvGwardo/gpt-oss-20b-cfbench --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --top-p 0.95 --batch-size 32 --reasoning-effort low"
+  command: "python3 cfbench/eval.py --model DevGwardo/gpt-oss-20b-cfbench --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --top-p 0.95 --batch-size 32 --reasoning-effort low"
   config: "cfbench/configs/cfbench-run1-wc.yaml"
   gpus: 1
   hardware: "B200"
@@ -57,15 +57,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: "DevvGwardo/gpt-oss-20b-cfbench"
+  checkpoint: "DevGwardo/gpt-oss-20b-cfbench"
   recipe: "cfbench/configs/cfbench-run1-wc.yaml"
   command: "modal run cfbench/train_sft_modal.py --tag run1-wc --dataset-path /mnt/halo/cfbench_gptoss/sft_run1-wc.jsonl --epochs 2.0 --lr 1e-5 --lora-r 32 --lora-alpha 64 --max-length 4096"
-  dataset: "DevvGwardo/halo-cfbench-gptoss-dataset"
+  dataset: "DevGwardo/halo-cfbench-gptoss-dataset"
   dataset_code: "cfbench/gen_rollouts_modal.py, cfbench/score_whitecircle_modal.py, cfbench/build_datasets_modal.py, cfbench/audit_data_modal.py, cfbench/train_sft_modal.py"
   generated_with:
     - "on-policy: openai/gpt-oss-20b"
     - "white-circle: cfbench_quality policy set"
-  eval_command: "python3 cfbench/eval.py --model DevvGwardo/gpt-oss-20b-cfbench --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --top-p 0.95 --batch-size 32 --reasoning-effort low"
+  eval_command: "python3 cfbench/eval.py --model DevGwardo/gpt-oss-20b-cfbench --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --top-p 0.95 --batch-size 32 --reasoning-effort low"
   eval_data: "open-r1/codeforces (verifiable, test split); 56 held-out problems, rating 800-2400, downloaded by cfbench/eval.py, scored at full 20-test depth"
   post: ""
 

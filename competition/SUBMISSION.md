@@ -46,7 +46,7 @@ split — `0` exact matches, `0` flagged 8-gram pairs, `max_containment = 0.0` o
 ## How to reproduce
 
 ```bash
-python3 cfbench/eval.py --model DevvGwardo/gpt-oss-20b-cfbench \
+python3 cfbench/eval.py --model DevGwardo/gpt-oss-20b-cfbench \
     --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --top-p 0.95 \
     --batch-size 32 --reasoning-effort low
 ```
