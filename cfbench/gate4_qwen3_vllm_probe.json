@@ -1,0 +1,119 @@
+{
+  "served": true,
+  "model_id": "Qwen/Qwen3-1.7B",
+  "model_path": "/__modal/volumes/vo-s5yr2MrOV4vc6fRXDfwSQm/hf/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "download_s": 2.3,
+  "weight_files": 2,
+  "weight_files_gb": 4.1,
+  "vllm_image": "public.ecr.aws/whitecircle/halo:vllm-0.1.dev25249",
+  "max_model_len": 16384,
+  "serve_attempts": {
+    "plain": {
+      "cmd": [
+        "vllm",
+        "serve",
+        "/__modal/volumes/vo-s5yr2MrOV4vc6fRXDfwSQm/hf/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--served-model-name",
+        "qwen3-1.7b",
+        "--port",
+        "8000",
+        "--dtype",
+        "auto",
+        "--max-model-len",
+        "16384",
+        "--gpu-memory-utilization",
+        "0.90",
+        "--enable-prefix-caching",
+        "--disable-log-requests"
+      ],
+      "log": "/mnt/halo/cfbench_qwen35/gate4_vllm_server_plain.log",
+      "startup_s": 190.1
+    }
+  },
+  "serve_attempt": "plain",
+  "cmd": [
+    "vllm",
+    "serve",
+    "/__modal/volumes/vo-s5yr2MrOV4vc6fRXDfwSQm/hf/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "--served-model-name",
+    "qwen3-1.7b",
+    "--port",
+    "8000",
+    "--dtype",
+    "auto",
+    "--max-model-len",
+    "16384",
+    "--gpu-memory-utilization",
+    "0.90",
+    "--enable-prefix-caching",
+    "--disable-log-requests"
+  ],
+  "startup_s": 190.1,
+  "gpu_memory_after_startup": "NVIDIA B200, 163003 MiB, 183359 MiB",
+  "models_endpoint": {
+    "object": "list",
+    "data": [
+      {
+        "id": "qwen3-1.7b",
+        "object": "model",
+        "created": 1796766503,
+        "owned_by": "vllm",
+        "root": "/__modal/volumes/vo-s5yr2MrOV4vc6fRXDfwSQm/hf/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "parent": null,
+        "max_model_len": 16384,
+        "permission": [
+          {
+            "id": "modelperm-9fa272d743c70cef",
+            "object": "model_permission",
+            "created": 1796766503,
+            "allow_create_engine": false,
+            "allow_sampling": true,
+            "allow_logprobs": true,
+            "allow_search_indices": false,
+            "allow_view": true,
+            "allow_fine_tuning": false,
+            "organization": "*",
+            "group": null,
+            "is_blocking": false
+          }
+        ]
+      }
+    ]
+  },
+  "sample_prompt": "<|im_start|>user\nWrite a Python function f0(n, m) that returns 2 * n + 3 * m for integers n and m. It must handle negative values. Give the code, then one example call with its output.<|im_end|>\n<|im_start|>assistant\n",
+  "decode": {
+    "1": {
+      "batch": 1,
+      "wall_s": 0.37,
+      "completion_tokens": 128,
+      "tokens_per_s": 348.4,
+      "per_sequence_s": 0.367,
+      "ok": 1
+    },
+    "8": {
+      "batch": 8,
+      "wall_s": 0.5,
+      "completion_tokens": 1024,
+      "tokens_per_s": 2054.19,
+      "per_sequence_s": 0.062,
+      "ok": 8
+    },
+    "32": {
+      "batch": 32,
+      "wall_s": 0.56,
+      "completion_tokens": 4096,
+      "tokens_per_s": 7340.65,
+      "per_sequence_s": 0.017,
+      "ok": 32
+    },
+    "56": {
+      "batch": 56,
+      "wall_s": 0.62,
+      "completion_tokens": 7168,
+      "tokens_per_s": 11499.78,
+      "per_sequence_s": 0.011,
+      "ok": 56
+    }
+  },
+  "sample_output": "<think>\nOkay, I need to write a Python function called f0 that takes two integers, n and m, and returns 2*n + 3*m. The problem says it must handle negative values, but I think that's already covered by Python's integer handling. Let me think.\n\nSo the function is straightforward. Multiply n by 2, m by 3, add them together. The example call would be something like f0(5, 2) which would be 2*5 + 3*2 = 10 +6 = 16. But I need to make sure that the function works with negative numbers. For example, if n is -3 and m is 2, then 2*(-3) is -6, 3*2 is 6, sum is 0. So the function should handle that.\n\nWait, the function is just a simple arithmetic operation. So the code would be:\n\ndef f0(n, m):\n    return 2 * n + 3 * m\n\nYes, that's all. But I need to make sure that the parameters are integers. But the problem says that n and m are integers, so the function is okay.\n\nTesting with example: Let's say n is"
+}
