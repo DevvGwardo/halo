@@ -68,5 +68,7 @@ shipped here was chosen on the local `val_200` split, where it scores `50.50%` a
 otherwise identical arm built from uniformly chosen passing completions — and on the held-out split
 that exec-only ablation measures `38.69% ± 0.84%`, i.e. `3.57` points better than what ships. Both
 numbers are reported. Only 500 problems and 738 rows train, because the untuned model passes 53.45%
-at `k=8`; 113 problems produced no passing completion. The merged checkpoint and dataset are not yet
-published to HuggingFace, so the manifest's repository IDs are intended targets.
+at `k=8`; 113 problems produced no passing completion. The merged checkpoint is public at
+`DevGwardo/gpt-oss-20b-cfbench` (41.8 GB) and the dataset and every evaluation JSON at
+`DevGwardo/halo-cfbench-gptoss-dataset`. The interactive writeup is at
+`https://huggingface.co/spaces/DevGwardo/halo-cfbench-gptoss-writeup`.

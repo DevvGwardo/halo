@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On-policy STaR SFT for gpt-oss-20b on Codeforces (WhiteCircle Halo)</title>
+<meta name="description" content="WhiteCircle Halo post-training of openai/gpt-oss-20b on held-out Codeforces: on-policy rollouts, WhiteCircle-ranked SFT rows, and the honest checkpoint-selection trade-off. 32.74% to 35.12% at 2048 tokens.">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#1c1a17;--muted:#6b6459;--line:#e4ddd2;--good:#0e7c6b;--good-bg:#e7f4f1;--warn:#9a5b00;--warn-bg:#fdf3e3;--hot:#b8452f;--hot-bg:#fdeeea;--accent:#7c6bb3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Iowan Old Style","Palatino Linotype",Georgia,serif}
+header{max-width:1080px;margin:0 auto;padding:56px 28px 24px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.08;margin:.2em 0 .35em;letter-spacing:-.02em}
+h1 em{color:var(--good);font-style:normal}
+.kicker{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:19px;max-width:60ch;color:#3b362e}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+main{max-width:1080px;margin:0 auto;padding:0 28px 80px}
+section{margin:44px 0}
+h2{font-size:clamp(22px,3vw,30px);margin:0 0 6px;letter-spacing:-.01em}
+h2 .num{color:var(--accent);font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;vertical-align:middle;margin-right:10px}
+h3{font-size:18px;margin:22px 0 6px}
+p{max-width:78ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:20px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.kpi .n{font:700 30px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--good)}
+.kpi .n small{font-size:14px;color:var(--muted);font-weight:400}
+.kpi .l{font-size:13.5px;color:var(--muted);margin-top:6px}
+.kpi.warn .n{color:var(--warn)}.kpi.hot .n{color:var(--hot)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td.num,th.num{text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+tr.win td{background:var(--good-bg)}
+.muted{color:var(--muted)}
+.tag{display:inline-block;border-radius:6px;padding:2px 7px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.tag.pass{background:var(--good-bg);color:var(--good)}
+.tag.no{background:var(--warn-bg);color:var(--warn)}
+pre{background:#211f1b;color:#efe9dd;border-radius:12px;padding:16px 18px;overflow:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+ul{max-width:80ch}
+li{margin:5px 0}
+a{color:var(--good);text-decoration-thickness:1px;text-underline-offset:2px}
+footer{max-width:1080px;margin:0 auto;padding:24px 28px 64px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.warnbox{border-left:4px solid var(--warn);background:var(--warn-bg);border-radius:0 12px 12px 0;padding:14px 18px}
+.goodbox{border-left:4px solid var(--good);background:var(--good-bg);border-radius:0 12px 12px 0;padding:14px 18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Competition writeup · Post-training track · ft-gpt-oss</div>
+  <h1>The pipeline transfers: <em>32.74% → 35.12%</em> on held-out Codeforces with gpt-oss-20b</h1>
+  <p class="lede">On-policy STaR SFT with WhiteCircle-ranked rows, run a second time on a non-Gemma architecture. Same judge-facing harness, same 56 unseen problems, three seeds. The gain is modest and we report where the selection split disagrees with the held-out one.</p>
+  <div class="chips">
+    <span class="chip">Base openai/gpt-oss-20b</span>
+    <span class="chip">Eval open-r1/codeforces · test</span>
+    <span class="chip">Held-out 56 · 800–2400</span>
+    <span class="chip">Seeds 42,43,44</span>
+    <span class="chip">Shipped run1-wc</span>
+    <span class="chip">Team lead @DevvGwardo</span>
+  </div>
+</header>
+<main>
+
+<section>
+  <h2><span class="num">01</span>What we did &amp; why</h2>
+  <p>This is the project's second post-training track. It post-trains <code>openai/gpt-oss-20b</code> on Codeforces with Halo 1.3.0 on one B200, on data the model generated itself: <code>k=8</code> sampled completions on 500 unseen training problems (125 per rating band), every completion graded at full 20-test depth, and the passing ones ranked by a WhiteCircle policy score. 738 rows keep the two highest-scoring passing solutions per problem with their harmony <code>analysis</code> channel intact. Nothing was AST-stripped or rewritten.</p>
+  <div class="grid2">
+    <div class="card"><h3>Why on-policy STaR</h3>
+      <p>Each round starts from the checkpoint that generates the next round's data, keeps only what passes execution at full test depth, and trains on the model's own distribution. No teacher drift, no off-policy negative gradients.</p></div>
+    <div class="card"><h3>Why WhiteCircle ranking</h3>
+      <p>Execution pass/fail is 0/1 and blind to bloat and truncation. The policy score ranks passing traces by quality, so the rows that train are the concise, complete ones. The 864-row Gemma A/B measured what that ranking is worth: +4.76 pts on the judge-facing protocol.</p></div>
+    <div class="card"><h3>Two rendering facts</h3>
+      <p>Stock transformers 5.24 refuses <code>sdpa</code> for this architecture, so the judge-side eval runs <code>eager</code>; and at the release's default reasoning effort the model spends the whole 2048-token budget inside its analysis channel and never emits code. Both sides are therefore scored at <code>reasoning_effort=low</code>.</p></div>
+    <div class="card"><h3>What is trained</h3>
+      <p>The harmony <code>final</code> channel, whose marker is <code>assistant_message_template</code>; the analysis channel stays as masked context. <code>cfbench/probe_gptoss_modal.py::check_spans</code> proves this on a real row against Halo 1.3.0: the span resolves to the final channel and its code fence, 20 of 115 tokens on that row.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">02</span>Results</h2>
+  <p>56 held-out Codeforces problems, rating 800–2400, <code>max_new_tokens=2048</code>, temperature 0.6, top_p 0.95, seeds 42/43/44, full 20-test grading, one B200, <code>reasoning_effort=low</code>.</p>
+  <div class="kpis">
+    <div class="kpi"><div class="n">35.12<small>% ± 2.23%</small></div><div class="l">Shipped checkpoint (20/18/21 of 56) vs Base 32.74% ± 3.37%: <strong>+2.38 pts</strong></div></div>
+    <div class="kpi"><div class="n">20.83<small>% no_code</small></div><div class="l">Truncation cut from 32.74%: <strong>−11.91 pts</strong></div></div>
+    <div class="kpi"><div class="n">98.0<small>% GSM8K</small></div><div class="l">General-capability check (n=50, greedy, 1024 tokens) vs Base 96.0%</div></div>
+    <div class="kpi"><div class="n">0<small> contaminated</small></div><div class="l">Audit PASS against both val_200 and the held-out 56: 0 exact, 0 8-gram near-duplicates, max_containment 0.0</div></div>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th></th><th class="num">Base openai/gpt-oss-20b</th><th class="num">run1-wc (shipped)</th><th class="num">Δ</th></tr></thead>
+      <tbody>
+        <tr class="win"><td>Held-out pass rate</td><td class="num">32.74% ± 3.37%</td><td class="num"><strong>35.12% ± 2.23%</strong></td><td class="num"><strong>+2.38</strong></td></tr>
+        <tr><td>no_code truncation</td><td class="num">32.74%</td><td class="num">20.83%</td><td class="num">−11.91</td></tr>
+        <tr><td>800–1199</td><td class="num">68.89%</td><td class="num">73.33%</td><td class="num">+4.44</td></tr>
+        <tr><td>1200–1599</td><td class="num">23.33%</td><td class="num">23.33%</td><td class="num">0.00</td></tr>
+        <tr><td>1600–1999</td><td class="num">26.19%</td><td class="num">26.19%</td><td class="num">0.00</td></tr>
+        <tr><td>2000–2400</td><td class="num">11.76%</td><td class="num">15.69%</td><td class="num">+3.93</td></tr>
+        <tr><td>GSM8K (n=50, greedy, 1024)</td><td class="num">96.0%</td><td class="num">98.0%</td><td class="num">+2.0</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">03</span>Checkpoint selection: what we shipped and why</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Selected on val_200, not on test_56</h3>
+      <p>The shipped <code>run1-wc</code> arm scores <strong>50.50%</strong> on the local <code>val_200</code> split against <strong>49.00%</strong> for an otherwise identical arm built from uniformly chosen passing completions (<code>run0-exec</code>). The selection rule is: pick on <code>val_200</code>.</p>
+      <h3>What the held-out split says</h3>
+      <p>On <code>test_56</code> the ordering reverses: <code>run0-exec</code> measures <strong>38.69% ± 0.84%</strong> (no_code 17.86%) and <code>run1-wc</code> <strong>35.12% ± 2.23%</strong> (no_code 20.83%). We report both.</p>
+      <div class="warnbox"><strong>Why we do not ship the higher test number:</strong> <code>run0-exec</code> was worse on the split used for selection. Promoting it because its test score is higher would be selection on the held-out set, which inflates the reported result and is exactly what the evaluation split exists to prevent. The 2048 numbers are also inside each other's spread (±0.84 vs ±2.23).</div>
+    </div>
+    <div class="card">
+      <h3>The arm that ships</h3>
+      <table>
+        <tbody>
+          <tr><td>Rows</td><td class="num">738 (WC) · 740 (exec ablation)</td></tr>
+          <tr><td>Problems</td><td class="num">500 · k=8 rollouts each</td></tr>
+          <tr><td>Base pass@1 / pass@8</td><td class="num">53.45% / 77.60%</td></tr>
+          <tr><td>Problems with no passing completion</td><td class="num">113</td></tr>
+          <tr><td>LoRA</td><td class="num">r=32 · alpha=64 · rslora · q/k/v/o_proj</td></tr>
+          <tr><td>Optimisation</td><td class="num">lr=1e-5 cosine · 2 epochs · 182 steps</td></tr>
+          <tr><td>Sequence</td><td class="num">max_length=4096 · reset_sinks=false</td></tr>
+          <tr><td>Hardware</td><td class="num">1× B200 · 18.3 min per 3-seed eval</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">04</span>How to reproduce</h2>
+  <pre># Judge-facing evaluation of the submitted checkpoint
+python3 cfbench/eval.py --model DevGwardo/gpt-oss-20b-cfbench \
+    --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --top-p 0.95 \
+    --batch-size 32 --reasoning-effort low
+
+# Base model, same protocol
+python3 cfbench/eval.py --model openai/gpt-oss-20b \
+    --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --top-p 0.95 \
+    --batch-size 32 --reasoning-effort low
+
+# Training (Halo SFT on Modal)
+modal run cfbench/train_sft_modal.py --tag run1-wc \
+    --dataset-path /mnt/halo/cfbench_gptoss/sft_run1-wc.jsonl \
+    --epochs 2.0 --lr 1e-5 --lora-r 32 --lora-alpha 64 --max-length 4096</pre>
+  <p>One B200; 18.3 minutes for the three seeds plus the model load. <code>--batch-size</code> matters more than anything else: the same protocol at batch 16 did not finish in 78 minutes. Checkpoint: <a href="https://huggingface.co/DevGwardo/gpt-oss-20b-cfbench">DevGwardo/gpt-oss-20b-cfbench</a>. Data and every eval JSON: <a href="https://huggingface.co/datasets/DevGwardo/halo-cfbench-gptoss-dataset">DevGwardo/halo-cfbench-gptoss-dataset</a>.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span>Third-party materials</h2>
+  <ul>
+    <li><strong>openai/gpt-oss-20b</strong> — base model and sole starting checkpoint.</li>
+    <li><strong>open-r1/codeforces</strong> — problems and official tests; verifiable test split for held-out evaluation, train split for rollouts.</li>
+    <li><strong>WhiteCircle Halo 1.3.0</strong> — training/eval runtime and the policy scorer used to rank rows.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">06</span>Platforms used</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Platform</th><th>What ran there</th><th>How much / why</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Modal</strong></td>
+          <td>All GPU and CPU jobs: one B200 for the judge-facing eval, the SFT runs and the LoRA merges, a vLLM B200 for on-policy rollouts, and CPU functions for grading, dataset building and the contamination audit. Also the <code>halo-runs</code> volume holding every checkpoint and artifact.</td>
+          <td>About 4 B200 GPU-hours and 2 CPU-hours across 32-core containers. Ephemeral compute, torn down after each run.</td></tr>
+        <tr><td><strong>WhiteCircle Halo 1.3.0</strong></td>
+          <td>Training and eval runtime, plus policy scoring of 2,941 rollouts with 0 errors through <code>create_whitecircle_policies.py</code> and <code>WhiteCircleScorer</code>.</td>
+          <td>Every SFT row was ranked by policy score; execution reward alone cannot see why a generation fails.</td></tr>
+        <tr><td><strong>Hugging Face</strong></td>
+          <td>Hosts the merged checkpoint, the dataset and this writeup (static Space).</td>
+          <td>Public artifacts for judging and reproduction.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">07</span>Team &amp; limitations</h2>
+  <div class="grid2">
+    <div class="card"><h3>Team lead</h3>
+      <p><strong>Team lead: @DevvGwardo</strong></p>
+      <p>Built on the WhiteCircle Halo harness. Base model <code>openai/gpt-oss-20b</code> and dataset <code>open-r1/codeforces</code> are credited above; all post-training recipes, ablations and this analysis are our own work.</p>
+      <p class="muted">Coding agents used across the project: Mistral Vibe (DeepSeek-V4.1-Flash-1017).</p></div>
+    <div class="card"><h3>Limitations</h3>
+      <ul>
+        <li>The +2.38-pt gain sits inside one standard deviation of the base's 3-seed spread: real but modest, not a step change.</li>
+        <li>The two middle bands are unchanged (23.33%, 26.19%); the gain comes from the easiest and hardest bands and from far less truncation.</li>
+        <li>The arm chosen on <code>val_200</code> measures 3.57 pts below the exec-only ablation on <code>test_56</code>: the splits disagree here exactly as they did on the sibling track, and both are reported.</li>
+        <li>Only 738 rows train from 500 problems (base passes 53.45% at k=8; 113 problems yielded no passing completion), so the training distribution is the base model's own.</li>
+        <li>Reasoning effort is fixed at low for both sides; at the release default the whole budget goes to the analysis channel (75% no_code on an 8-problem probe), which would measure truncation rather than coding ability.</li>
+        <li>One base model, one problem source, one GPU type. This track is a hedge on a different architecture, not a second sample of the Gemma claim.</li>
+      </ul></div>
+  </div>
+</section>
+
+</main>
+<footer>
+  <p>Team lead: @DevvGwardo · Post-training <code>openai/gpt-oss-20b</code> with WhiteCircle Halo 1.3.0 · Held-out eval <code>open-r1/codeforces</code> (verifiable, test) · 56 problems, 800–2400, 3 seeds · This page is a single self-contained HTML file (inline CSS, no external dependencies).</p>
+</footer>
+</body>
+</html>

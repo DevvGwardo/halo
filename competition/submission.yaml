@@ -74,22 +74,22 @@ finetune:
 # ------------------------------------------------------------------------------------------------------------
 partner:
   used: "Modal for every GPU and CPU job: one B200 for the token-free judge-facing eval, the SFT runs and the LoRA merges, a vLLM B200 for on-policy rollouts, and CPU functions for grading, dataset building and the contamination audit (about 4 B200 GPU-hours and 2 CPU-hours across 32-core containers in total). WhiteCircle for the policy set that ranks passing trajectories, synced through Halo's create_whitecircle_policies.py and applied by Halo's WhiteCircleScorer to 2,941 completions with 0 errors."
-  url: ""
+  url: "https://huggingface.co/spaces/DevGwardo/halo-cfbench-gptoss-writeup"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-final_review: false
+final_review: true
 
-trajectories: []
+trajectories: ["trajectories.tar.gz"]
 
 builds_on:
   - "openai/gpt-oss-20b"
   - "open-r1/codeforces"
   - "WhiteCircle Halo 1.3.0"
 
-writeup: ""
+writeup: "https://huggingface.co/spaces/DevGwardo/halo-cfbench-gptoss-writeup"
 
 artifacts: []
 
@@ -98,6 +98,6 @@ agents:
 
 notes: "Second post-training track for this project, chosen after Gate 4: thinkingmachines/Inkling-2-Mini loads on the stock Halo 1.3.0 Hopper image but stock transformers refuses sdpa for its architecture, and eager generation measured 5.6 tok/s at batch 1, 23.8 at batch 4, 42.5 at batch 8 and OOM at batch 16, so the 3-seed x 56 x 2048 protocol could not finish inside the judge rerun budget; the branch ft-inkling records that probe and is not a submission. The arm shipped here is selected on the local val_200 split (200 problems, 50 per band, disjoint from all training data), not on the held-out 56: the WhiteCircle-ranked arm scores 50.50% there against 49.00% for an otherwise identical arm built from uniformly chosen passing completions, and both arms were then measured on the held-out split, where that exec-only ablation scores 38.69% +/- 0.84% and this one 35.12% +/- 2.23%. Both numbers are reported rather than the better one only. Base and fine-tuned were measured in the same protocol on the same day. Team lead: @DevvGwardo."
 
-limitations: "The held-out gain (+2.38 pts) is smaller than the project's ft-gemma track and sits inside one standard deviation of the base's 3-seed spread, so it is a real but modest improvement rather than a step change; the two mid bands are unchanged at 23.33% and 26.19%, so the gain comes from 800-1199 and 2000-2400 and from far less truncation. The arm chosen on val_200 measured 3.57 pts below an exec-only ablation on the held-out split: the two splits disagree here exactly as they did on the sibling track, and both are reported. Only 738 rows train from 500 problems, because the untuned model passes 53.45% at k=8 (77.60% pass@8) and 113 problems yielded no passing completion at all; the training distribution is therefore the base model's own and nothing here tests a second base model or a different problem source. Reasoning effort is fixed at low for both sides: at the release default (medium) the model spends the whole 2048-token budget in its analysis channel (75% no_code on an 8-problem probe), which would measure truncation rather than coding ability. The merged checkpoint and the dataset are staged on the Modal volume and are not yet published to HuggingFace; making them public is the participant's decision, so the checkpoint and dataset repository IDs above are the intended targets and the reproduce command cannot fetch them until that upload happens."
+limitations: "The held-out gain (+2.38 pts) is smaller than the project's ft-gemma track and sits inside one standard deviation of the base's 3-seed spread, so it is a real but modest improvement rather than a step change; the two mid bands are unchanged at 23.33% and 26.19%, so the gain comes from 800-1199 and 2000-2400 and from far less truncation. The arm chosen on val_200 measured 3.57 pts below an exec-only ablation on the held-out split: the two splits disagree here exactly as they did on the sibling track, and both are reported. Only 738 rows train from 500 problems, because the untuned model passes 53.45% at k=8 (77.60% pass@8) and 113 problems yielded no passing completion at all; the training distribution is therefore the base model's own and nothing here tests a second base model or a different problem source. Reasoning effort is fixed at low for both sides: at the release default (medium) the model spends the whole 2048-token budget in its analysis channel (75% no_code on an 8-problem probe), which would measure truncation rather than coding ability. The merged checkpoint (DevGwardo/gpt-oss-20b-cfbench) and the dataset (DevGwardo/halo-cfbench-gptoss-dataset) are public, so the reproduce command fetches the submitted checkpoint."
 
 extra: {model: "openai/gpt-oss-20b"}
