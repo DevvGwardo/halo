@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reasoning Budget vs. Truncation — Post-training Gemma 4 on Codeforces</title>
-<meta name="description" content="WhiteCircle Halo post-training of google/gemma-4-26B-A4B-it on chronological held-out Codeforces: 3-seed ablation, reasoning-budget U-curve, and policy diagnostics.">
+<title>Scaling iterative on-policy STaR — Gemma 4 on Codeforces (WhiteCircle Halo)</title>
+<meta name="description" content="WhiteCircle Halo post-training of google/gemma-4-26B-A4B-it on held-out Codeforces: iterative on-policy STaR SFT, WhiteCircle-ranked data, a controlled A/B, and the honest trade-offs. 35.71% to 51.19% (+15.48 pts) at 2048 tokens.">
 <style>
   :root{
     --bg:#f6f4ef; --paper:#fffdf8; --card:#ffffff; --ink:#161b21; --muted:#5b6572;
@@ -13,13 +13,13 @@
     --good-bg:#e6f4f0; --warn-bg:#fdf3e3; --bad-bg:#fdecea;
     --grid:#e8e4d8; --axis:#8a8474; --shadow:0 1px 2px rgba(20,24,32,.05),0 10px 30px rgba(20,24,32,.06);
     --radius:14px; --radius-s:9px;
-    --font: ui-sans-system, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --serif: Georgia, "Times New Roman", serif;
     --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
   }
   [data-theme="dark"]{
     --bg:#0e1319; --paper:#121922; --card:#161f2a; --ink:#e8edf2; --muted:#9aa7b5;
-    --line:#263240; --line2:#33435440; --accent:#2dd4bf; --accent-ink:#5eead4;
+    --line:#263240; --line2:#334354; --accent:#2dd4bf; --accent-ink:#5eead4;
     --amber:#f59e0b; --coral:#fb923c; --violet:#a78bfa; --blue:#60a5fa;
     --good-bg:#12332d; --warn-bg:#3a2d12; --bad-bg:#3b1d19;
     --grid:#243140; --axis:#7d8b9b; --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.35);
@@ -48,9 +48,9 @@
   /* ---------- hero ---------- */
   .hero{padding:52px 0 8px}
   .kicker{font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
-  h1{font-family:var(--serif);font-size:clamp(32px,5.2vw,54px);line-height:1.08;letter-spacing:-.015em;margin:12px 0 16px;max-width:20ch}
+  h1{font-family:var(--serif);font-size:clamp(32px,5.2vw,54px);line-height:1.08;letter-spacing:-.015em;margin:12px 0 16px;max-width:22ch}
   h1 em{font-style:normal;color:var(--accent)}
-  .lede{font-size:clamp(16px,2vw,19px);color:var(--muted);max-width:72ch;margin:0}
+  .lede{font-size:clamp(16px,2vw,19px);color:var(--muted);max-width:76ch;margin:0}
   .lede strong{color:var(--ink)}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
   .chip{font:600 12.5px var(--mono);border:1px solid var(--line2);background:var(--paper);
@@ -70,13 +70,15 @@
   [data-theme="dark"] .sec-head{border-bottom-color:var(--line2)}
   .sec-num{font:700 12px var(--mono);color:var(--accent);letter-spacing:.1em}
   h2{font-family:var(--serif);font-size:clamp(23px,3vw,30px);margin:0;letter-spacing:-.01em}
-  .sec-sub{color:var(--muted);max-width:78ch;margin:14px 0 0}
+  h3{font-size:17px}
+  .sec-sub{color:var(--muted);max-width:80ch;margin:14px 0 0}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   @media(max-width:880px){.grid2,.grid3{grid-template-columns:1fr}}
   .card h3{margin:0 0 8px;font-size:17px}
   .card p{margin:0 0 10px;color:var(--muted)}
+  .card p:last-child{margin-bottom:0}
   .card p strong,.card li strong{color:var(--ink)}
   .card ul{margin:8px 0 0;padding-left:18px;color:var(--muted)}
   .card li{margin:5px 0}
@@ -89,6 +91,7 @@
   .callout p{margin:0;color:var(--muted)}
   .callout p strong{color:var(--ink)}
   .callout.warn{border-left-color:var(--amber)}
+  .callout.bad{border-left-color:var(--coral)}
 
   /* ---------- charts ---------- */
   .chart-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
@@ -111,7 +114,7 @@
   svg.chart .bar:hover{opacity:.82}
   svg.chart .dim{opacity:.22}
   #tooltip{position:fixed;pointer-events:none;z-index:90;background:var(--ink);color:var(--paper);
-    font-size:12.5px;line-height:1.45;border-radius:8px;padding:9px 12px;max-width:280px;
+    font-size:12.5px;line-height:1.45;border-radius:8px;padding:9px 12px;max-width:290px;
     opacity:0;transition:opacity .12s;box-shadow:var(--shadow)}
   #tooltip b{color:#fff}
   [data-theme="dark"] #tooltip b{color:var(--ink)}
@@ -130,11 +133,11 @@
   .run-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
   .run-name{font-weight:700}
   .run-sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-left:18px}
-  .pending-tag{font:700 11px var(--mono);color:var(--amber);border:1px dashed var(--amber);border-radius:999px;padding:2px 8px;margin-left:8px}
   .band-cell{font-variant-numeric:tabular-nums}
   .pass-num{font-weight:800;font-variant-numeric:tabular-nums}
   .std{color:var(--muted);font-weight:500;font-size:12.5px}
   .nocode-hi{color:var(--coral);font-weight:700}
+  .muted-cell{color:var(--muted)}
 
   /* ---------- diagnostics ---------- */
   .diag-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
@@ -158,26 +161,58 @@
   .v-mid{background:var(--warn-bg);color:var(--amber)}
   .v-good{background:var(--good-bg);color:var(--accent-ink)}
 
-  /* ---------- reproduce ---------- */
-  .codeblock{background:#10161e;border-radius:var(--radius);padding:18px 20px;overflow-x:auto;position:relative}
+  /* ---------- tester ---------- */
+  .tester-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:880px){.tester-grid{grid-template-columns:1fr}}
+  .pane{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden;display:flex;flex-direction:column}
+  .pane-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--paper)}
+  .pane-head .who{font-weight:800;font-size:14px}
+  .pane-head .meta{margin-left:auto;font:600 11.5px var(--mono);color:var(--muted)}
+  .badge{font:800 11px var(--mono);border-radius:999px;padding:3px 9px;letter-spacing:.02em}
+  .badge-pass{background:var(--good-bg);color:var(--accent-ink)}
+  .badge-fail{background:var(--bad-bg);color:var(--coral)}
+  .badge-na{background:var(--warn-bg);color:var(--amber)}
+  .output{margin:0;padding:14px 16px;font:12.5px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto;color:var(--ink)}
+  .tester-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+  .tester-bar select,.tester-bar input{font:600 13px var(--font);color:var(--ink);background:var(--card);
+    border:1px solid var(--line2);border-radius:9px;padding:8px 11px;min-width:0}
+  .tester-bar input[type="password"]{font-family:var(--mono)}
+  .btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;
+    padding:8px 16px;font:700 13px var(--font);cursor:pointer}
+  [data-theme="dark"] .btn{color:#06251f}
+  .btn.ghost{background:transparent;color:var(--accent-ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
+  .field input{min-width:260px}
+  .field.grow{flex:1}
+  .field.grow input{width:100%}
+  .live-note{font-size:12.5px;color:var(--muted)}
+  .live-note b{color:var(--ink)}
+
+  /* ---------- misc ---------- */
+  .kv{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;font-size:14.5px}
+  .kv dt{font-weight:700;color:var(--muted)}
+  .kv dd{margin:0}
+  @media(max-width:640px){.kv{grid-template-columns:1fr;gap:2px}}
+
+  .codeblock{background:#10161e;border-radius:var(--radius);padding:18px 20px;overflow-x:auto;position:relative;margin-top:14px}
   .codeblock pre{margin:0;color:#dbeafe;font:13.5px/1.65 var(--mono);white-space:pre}
   .codeblock .c{color:#7d8b9b}
   .copy-btn{position:absolute;top:12px;right:12px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;
     border-radius:8px;padding:6px 12px;font:600 12px var(--font);cursor:pointer}
   .copy-btn:hover{background:#334155}
-  .kv{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;font-size:14.5px}
-  .kv dt{font-weight:700;color:var(--muted)}
-  .kv dd{margin:0}
-  @media(max-width:640px){.kv{grid-template-columns:1fr;gap:2px}}
 
   .platform-table{width:100%;min-width:0;font-size:14.5px}
   .platform-table td{white-space:normal;text-align:left;vertical-align:top}
   .platform-table td:first-child{font-weight:700;width:230px}
   .plat-name{font-family:var(--mono);font-size:13px}
 
+  .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .tag{font:700 11px var(--mono);border-radius:999px;padding:3px 9px;background:var(--paper);border:1px solid var(--line2);color:var(--muted)}
+
   footer{margin-top:64px;border-top:1px solid var(--line);padding-top:22px;color:var(--muted);font-size:13.5px}
   footer .team{font-size:16px;color:var(--ink);font-weight:800}
-  @media print{.topbar,.chart-tools .hint,#tooltip{display:none} body{background:#fff}}
+  @media print{.topbar,.chart-tools .hint,#tooltip,.tester-bar{display:none} body{background:#fff}}
 </style>
 </head>
 <body>
@@ -186,13 +221,18 @@
   <div class="topbar-in">
     <div class="brand">Halo&nbsp;<span>×</span>&nbsp;Codeforces</div>
     <nav class="topnav" aria-label="Sections">
-      <a href="#discovery">Discovery</a>
+      <a href="#why">What &amp; why</a>
       <a href="#results">Results</a>
-      <a href="#diagnostics">Diagnostics</a>
-      <a href="#star">STaR &amp; ablation</a>
+      <a href="#ladder">STaR ladder</a>
+      <a href="#scratchpad">Scratchpad</a>
+      <a href="#grpo">GRPO</a>
+      <a href="#ab">WhiteCircle A/B</a>
+      <a href="#harness">Harness</a>
+      <a href="#track2">Track 2</a>
+      <a href="#tester">Live tester</a>
       <a href="#method">Method</a>
       <a href="#reproduce">Reproduce</a>
-      <a href="#platforms">Platforms used</a>
+      <a href="#platforms">Platforms</a>
     </nav>
     <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">☾ Dark</button>
   </div>
@@ -200,111 +240,137 @@
 
 <div class="wrap">
 
-  <!-- ======================= 1. TITLE & EXECUTIVE SUMMARY ======================= -->
+  <!-- ======================= HERO ======================= -->
   <header class="hero">
-    <div class="kicker">Competition writeup · Post-training track</div>
-    <h1>The reasoning-budget <em>U-curve</em>: why how long a model thinks decides whether code exists at all</h1>
+    <div class="kicker">Competition writeup · Post-training track · ft-gemma</div>
+    <h1>Compact reasoning, <em>scaled on-policy</em>: 35.71% → 51.19% on held-out Codeforces</h1>
     <p class="lede">
-      We post-trained <strong><code>google/gemma-4-26B-A4B-it</code></strong> with <strong>WhiteCircle Halo</strong> on
-      chronological, held-out Codeforces problems (<strong><code>open-r1/codeforces</code></strong>, verifiable test split —
-      <strong>56 unseen problems rated 800–2400</strong>, scored over <strong>3 seeds</strong>). The headline result is not a
-      bigger model or more RL steps. It is a <strong>length law</strong>: generations that are too short under-reason and write
-      wrong code; generations that are too long ramble past the token budget and never emit code at all. The winner —
-      <strong>on-policy compact-reasoning SFT with an intact native scratchpad (<code>sft-v6-onpolicy</code> Epoch 1, <code>checkpoint-98</code>)</strong> — sits in the narrow sweet spot between the two
-      failure modes, beating the base model <strong>41.07% ± 2.91% vs 34.52% ± 0.84% (+6.55 pts)</strong> held-out pass rate while naive execution-only GRPO
-      actively made the model <em>worse</em> (29.17%).
+      We post-trained <strong><code>google/gemma-4-26B-A4B-it</code></strong> with <strong>WhiteCircle Halo 1.3.0</strong>
+      using four rounds of iterative on-policy STaR compact-reasoning SFT, ending at
+      <strong><code>sft-v8-onpolicy</code> Epoch 2 (<code>checkpoint-590</code>, 2,402 rows)</strong>.
+      On 56 unseen chronological Codeforces problems (<code>open-r1/codeforces</code>, verifiable, test split,
+      800–2400) scored by the judge-facing <code>cfbench/eval.py</code> over 3 seeds, the winner reaches
+      <strong>51.19% ± 2.23% at 2048 tokens vs 35.71% ± 1.46% for Base (+15.48 pts)</strong>, with
+      <strong>96.0% GSM8K</strong> and a <strong>PASS</strong> contamination audit. We also report where it loses:
+      at 1536 tokens the same checkpoint is 42.86%, 2.38 pts below the previous champion.
     </p>
     <div class="chips">
-      <span class="chip">Base model <b>google/gemma-4-26B-A4B-it</b></span>
-      <span class="chip">Eval <b>open-r1/codeforces · verifiable · test</b></span>
-      <span class="chip">Held-out <b>56 problems · 800–2400</b></span>
-      <span class="chip">Seeds <b>3</b></span>
-      <span class="chip">Best run <b>sft-v6-onpolicy Epoch 1 · 41.07% ± 2.91%</b></span>
+      <span class="chip">Base <b>google/gemma-4-26B-A4B-it</b></span>
+      <span class="chip">Eval <b>open-r1/codeforces · test</b></span>
+      <span class="chip">Held-out <b>56 · 800–2400</b></span>
+      <span class="chip">Seeds <b>42,43,44</b></span>
+      <span class="chip">Champion <b>sft-v8-onpolicy Ep2</b></span>
+      <span class="chip">Team lead <b>@DevvGwardo</b></span>
     </div>
     <div class="kpis">
-      <div class="kpi hot"><div class="n">41.07<small>% ± 2.91%</small></div><div class="l"><strong>41.07% ± 2.91% (+6.55 pts)</strong> — Best held-out pass rate: <code>sft-v6-onpolicy</code> Epoch 1 (<code>checkpoint-98</code>), vs 34.52% ± 0.84% base; up to <strong>44.64% (25/56)</strong> on the best seed. <strong>2000–2400 breakthrough: 0.00% → 9.80%</strong></div></div>
-      <div class="kpi"><div class="n">56</div><div class="l"><strong>Unseen problems</strong> (chronological held-out, verifiable test split, ratings 800–2400), never trained on</div></div>
-      <div class="kpi"><div class="n">−5.3<small> pts</small></div><div class="l"><strong>Naive exec-only GRPO hurt</strong> — 29.17% vs 34.52% base: execution reward alone taught bloat, not correctness</div></div>
-      <div class="kpi"><div class="n">2,721<small>/2,721</small></div><div class="l"><strong>WhiteCircle policy-scored</strong> traces on <code>r2</code> with <strong>0 errors</strong> — full-coverage diagnostics, no sampling gaps</div></div>
+      <div class="kpi hot"><div class="n">51.19<small>% ± 2.23%</small></div><div class="l"><strong>Held-out pass rate at 2048 tokens</strong> (3 seeds, <code>27/29/30</code> of 56) vs Base 35.71% ± 1.46%: <strong>+15.48 pts</strong></div></div>
+      <div class="kpi"><div class="n">+15.48<small> pts</small></div><div class="l"><strong>Over Base on the official protocol</strong>, <code>no_code</code> 60.12% → 35.71%, and 2000–2400 lifted from 0.00% to 15.69%</div></div>
+      <div class="kpi"><div class="n">96.0<small>% GSM8K</small></div><div class="l"><strong>General-capability floor held</strong> (48/50, greedy) — equal to Base, 2.0 pts below the previous champion's 98.0%</div></div>
+      <div class="kpi"><div class="n">0<small> contaminated</small></div><div class="l"><strong>Gate 2 PASS</strong> against both <code>val_200</code> and the held-out 56: 0 exact matches, 0 8-gram near-duplicates, <code>max_containment = 0.0</code> across 2,402 rows</div></div>
     </div>
   </header>
 
-  <!-- ======================= 2. CORE SCIENTIFIC DISCOVERY ======================= -->
-  <section id="discovery">
-    <div class="sec-head"><span class="sec-num">01</span><h2>The core scientific discovery: reasoning budget vs. truncation</h2></div>
+  <!-- ======================= 1. WHAT WE DID & WHY ======================= -->
+  <section id="why">
+    <div class="sec-head"><span class="sec-num">01</span><h2>What we did &amp; why</h2></div>
     <p class="sec-sub">
-      Every run below was scored on the same 56 held-out problems. Two numbers per run tell the whole story:
-      <strong>mean generation tokens</strong> (how long the model thinks before/at writing code) and
-      <strong>no-code rate</strong> (share of generations that never produced complete, extractable code — overwhelmingly
-      because reasoning consumed the budget and the answer was truncated away).
+      Codeforces solutions have to reason before they write code, and that reasoning competes with the answer for the
+      same token budget. Our thesis: the fix is not more reasoning tokens, but <em>better-distributed</em> on-policy
+      reasoning, selected by a policy judge and scaled over rounds.
     </p>
+
     <div class="grid3">
       <div class="card">
-        <h3>Too short → wrong code</h3>
-        <p>Zero-reasoning SFT (<code>sft-v1</code>) emits code almost every time (<strong>no-code 0.60%</strong>) at just
-        <strong>363 tokens</strong> — but with no reasoning to plan the algorithm, it passes only <strong>25.00%</strong>.
-        Teacher-heavy short SFT (<code>sft-v3-wc</code>, 545 tokens) recovers a little, to 27.98%. <strong>Code presence is
-        not the bottleneck; reasoning is.</strong></p>
+        <h3>Why WhiteCircle Halo</h3>
+        <p>Halo 1.3.0 runs the training and eval stack, and its <strong>policy scoring</strong> gives a graded signal that
+        execution pass/fail cannot: bloat, truncation and incomplete code become visible instead of collapsing into a 0/1.
+        We use it both to <strong>rank SFT rows</strong> and to <strong>diagnose failures</strong>.</p>
       </div>
       <div class="card">
-        <h3>Too long → no code at all</h3>
-        <p>Naive execution-only GRPO (<code>r1</code>) inflates generations to <strong>1,314 tokens</strong> and pushes the
-        no-code rate to <strong>70.83%</strong> — worse than the base model’s 63.10%. It rewards whatever eventually executes,
-        so the policy learns to ramble. Pass rate <em>falls</em> to 29.17%: the code that would have been correct is
-        truncated before it is written.</p>
+        <h3>Why iterative on-policy STaR</h3>
+        <p>Each round rolls out the current merged checkpoint, keeps what actually passes execution at full test depth,
+        and replays earlier rounds so old skills are not trained away. Every round starts from the model that will
+        generate the next round's data, which is the on-policy part: no teacher distribution drift, no off-policy
+        negative gradients.</p>
       </div>
-      <div class="card" style="border-color:var(--accent)">
-        <h3>The sweet spot ≈ 1,200 tokens, on-policy, native scratchpad intact</h3>
-        <p>On-policy compact-reasoning SFT with Gemma 4's native in-fence scratchpad preserved (<code>sft-v6-onpolicy</code> Epoch 1,
-        <code>checkpoint-98</code>) keeps generations near <strong>1,216 tokens</strong> and makes every token <em>plan</em> rather than
-        ramble: best pass rate (<strong>41.07% ± 2.91%</strong>, up to 44.64% / 25-of-56 on the best seed), 93.33% in the 800–1199 band,
-        40.00% in 1200–1599, and a breakthrough in the 2000–2400 band (<strong>0.00% → 9.80%</strong> vs base). Length is
-        necessary — but only the right, compact, on-policy reasoning turns length into passes.</p>
+      <div class="card">
+        <h3>Why this final set</h3>
+        <p>The 2,402 rows are <strong>1,267</strong> <code>r5</code> on-policy passes at WhiteCircle score ≥ 0.50
+        (top-3 per problem, ranked by score then length, scratchpad intact) + <strong>123</strong> verified hard-band
+        1600–2400 teacher rows + the full clean <strong>1,012</strong>-row <code>sft-v7</code> replay. Gate 2 says it
+        overlaps neither the selection split nor the held-out 56.</p>
       </div>
     </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>The submission in one paragraph</h3>
+      <p>
+        We post-trained <code>google/gemma-4-26B-A4B-it</code> with LoRA (<code>r=64</code>, <code>alpha=128</code>,
+        <code>rslora</code> on <code>q/k/v/o_proj</code>, <code>lr=1e-5</code> cosine, <code>max_length=4096</code>,
+        2 epochs, 590 steps, 22 minutes on one H200) on 2,402 WhiteCircle-graded rows, merged the adapter, and scored the
+        merged checkpoint with the judge-facing harness on 56 held-out problems over seeds 42/43/44. At
+        <code>max_new_tokens=2048</code> it improves from <strong>35.71% ± 1.46%</strong> to
+        <strong>51.19% ± 2.23%</strong> (<strong>+15.48 pts</strong>); at 1536 it reaches 42.86% ± 2.91% vs Base
+        34.52% ± 0.84%, but that is <strong>2.38 pts below</strong> the earlier 1,018-row <code>sft-v7</code> champion
+        (45.24% ± 3.67%). The 2048 gain is the submission; the 1536 loss is the price and is reported as such.
+      </p>
+      <div class="tag-row">
+        <span class="tag">sft-v8-onpolicy · Ep2 · ckpt-590</span>
+        <span class="tag">2,402 rows</span>
+        <span class="tag">2048: 51.19%</span>
+        <span class="tag">1536: 42.86%</span>
+        <span class="tag">GSM8K 96.0%</span>
+        <span class="tag">Gate 2 PASS</span>
+      </div>
+    </div>
+
     <div class="callout warn">
-      <p><strong>Read the U-curve honestly:</strong> plotting pass rate against mean tokens traces an inverted-U with the peak at
-      ~1,200 tokens — but the base model sits at 1,288 tokens with a much worse 63.10% no-code rate. Token count alone does not
-      explain success; <em>what fills those tokens</em> does. Truncation is the dominant remaining failure mode even for the
-      winner (51.79% no-code, down 11.31 pts from base), which is exactly where WhiteCircle’s <code>incomplete_or_truncated_code</code> policy earns its keep
-      (Diagnostics below).</p>
+      <p><strong>The honest headline is two numbers, not one.</strong> The scaled set wins at 2048
+      (<code>51.19%</code>, +2.38 over the previous champion) and loses at 1536 (<code>42.86%</code>, −2.38).
+      More rows bought hard-band coverage, not brevity: 2000–2400 rose 9.80% → 15.69%, while <code>no_code</code>
+      at 1536 stayed at 51.79%. If the budget is 1536, <code>sft-v7</code> is still the right checkpoint, and both
+      protocols stay in the manifest and in this writeup.</p>
     </div>
   </section>
 
-  <!-- ======================= 3. INTERACTIVE RESULTS ======================= -->
+  <!-- ======================= 2. RESULTS ======================= -->
   <section id="results">
-    <div class="sec-head"><span class="sec-num">02</span><h2>Ablation results — drag, toggle, hover</h2></div>
-    <p class="sec-sub">All numbers are 3-seed means on the 56-problem held-out set. Toggle between overall pass rate (±1 std across seeds)
-      and the rating-band breakdown. Click any table row to spotlight that run in both charts. Complete verified 12-run ablation:
-      <code>sft-v6-onpolicy</code> Epoch 1 (<code>checkpoint-98</code>) is the winner at <strong>41.07% ± 2.91%</strong> (+6.55 pts vs base;
-      up to 44.64%, 25/56, on the best seed), followed by <code>sft-v6</code> Epoch 2 (<code>checkpoint-196</code>) at 40.48% ± 5.12% and
-      <code>sft-v4-onpolicy</code> Epoch 2 (<code>checkpoint-156</code>) at 39.29% ± 0.00% — all 13 rows wired into every chart, table,
-      and KPI on this page via the <code>RESULTS</code> array.</p>
+    <div class="sec-head"><span class="sec-num">02</span><h2>Results — drag, toggle, hover</h2></div>
+    <p class="sec-sub">
+      Every number is a 3-seed mean on the same 56 held-out problems, from the judge-facing <code>cfbench/eval.py</code>.
+      Toggle the token budget: the 2048 view holds every run measured at the symmetric protocol; the 1536 view holds the
+      full ablation ladder. Click a table row to spotlight that run in both charts.
+    </p>
 
     <div class="card" style="margin-bottom:16px">
       <div class="chart-tools">
+        <div class="seg" role="group" aria-label="Token budget">
+          <button type="button" id="proto2048" aria-pressed="true">max_new_tokens = 2048</button>
+          <button type="button" id="proto1536" aria-pressed="false">max_new_tokens = 1536</button>
+        </div>
         <div class="seg" role="group" aria-label="Chart mode">
-          <button type="button" id="modeOverall" aria-pressed="true">Overall pass rate ± std</button>
+          <button type="button" id="modeOverall" aria-pressed="true">Overall</button>
           <button type="button" id="modeBands" aria-pressed="false">By rating band</button>
         </div>
-        <span class="hint">Hover bars or points for exact values · click a table row to isolate a run</span>
+        <span class="hint">Hover bars or points for exact values · click to isolate</span>
       </div>
       <svg class="chart" id="barChart" viewBox="0 0 940 470" role="img" aria-label="Bar chart of held-out pass rate by run"></svg>
       <div class="legend" id="barLegend"></div>
     </div>
 
     <div class="card">
-      <h3>Mean tokens vs. pass rate — the inverted-U, plotted</h3>
-      <p>Each point is one run. The shaded band is the ~1,000–1,350 token sweet spot. Left of it, models under-reason;
-        right of it, they truncate. Hover any point for its no-code rate.</p>
+      <h3>Mean tokens vs. pass rate</h3>
+      <p>Each point is one run at the selected budget. The shaded region is where every strong run sits
+        (~1,200–1,500 mean tokens); it is descriptive, not a claimed optimum: Base is long <em>and</em> weak, and the best
+        2048 run sits at 1,440 tokens. Hover any point for its no-code rate.</p>
       <svg class="chart" id="scatterChart" viewBox="0 0 940 450" role="img" aria-label="Scatter plot of mean generation tokens versus held-out pass rate"></svg>
       <div class="legend">
-        <span><span class="sw" style="background:var(--good-bg);border:1px solid var(--accent)"></span>Sweet spot ≈ 1,000–1,350 tokens</span>
-        <span>Point size is constant — position is the message</span>
+        <span><span class="sw" style="background:var(--good-bg);border:1px solid var(--accent)"></span>Compact-reasoning region ≈ 1,200–1,500 tokens</span>
+        <span>Position is the message; point size is constant</span>
       </div>
     </div>
 
-    <h3 style="margin:28px 0 12px;font-size:17px">Full ablation table <span style="color:var(--muted);font-weight:500;font-size:13.5px">(3-seed means; ± is std across seeds)</span></h3>
+    <h3 style="margin:28px 0 12px;font-size:17px">Full table <span id="tableCaption" style="color:var(--muted);font-weight:500;font-size:13.5px"></span></h3>
     <div class="table-scroll">
       <table id="resultsTable">
         <thead><tr>
@@ -314,301 +380,554 @@
         <tbody></tbody>
       </table>
     </div>
-    <p style="color:var(--muted);font-size:13.5px;margin-top:10px">No-code = generations with no complete, extractable code block (truncation-dominated).
-      The 2000–2400 band breakthrough: base 0.00% → winner <code>sft-v6-onpolicy</code> Epoch 1 <strong>9.80%</strong> (with <code>sft-v4</code> Ep2/Ep3 and <code>sft-v6</code> Ep2 at 7.84%) —
-      still the hardest band and the clearest headroom for future work.</p>
+    <p style="color:var(--muted);font-size:13.5px;margin-top:10px">
+      <code>no_code</code> = generations with no complete, extractable code block (truncation-dominated).
+      ± is the population std across seeds 42/43/44. Runs measured only at one budget appear only in that budget's view.
+    </p>
   </section>
 
-  <!-- ======================= 4. WHITECIRCLE DIAGNOSTICS ======================= -->
-  <section id="diagnostics">
-    <div class="sec-head"><span class="sec-num">03</span><h2>WhiteCircle policy diagnostics</h2></div>
-    <p class="sec-sub">Execution pass/fail alone cannot tell <em>why</em> a generation failed. We scored training traces with two
-      WhiteCircle Halo policies, giving a failure taxonomy that execution reward collapses into a single 0/1.</p>
-
-    <div class="diag-stats">
-      <div class="diag-stat"><div class="n">29.4×</div><div class="l"><strong>Separation on <code>r1</code></strong> between the two policies’ flag rates — the naive-GRPO policy’s failures are overwhelmingly one kind (bloat-driven truncation), a signal invisible to exec-only reward.</div></div>
-      <div class="diag-stat"><div class="n">2,721<small style="font-size:14px;color:var(--muted)">/2,721</small></div><div class="l"><strong>Traces scored on <code>r2</code> with 0 errors.</strong> Full coverage, not a sampled subset — every diagnostic rate below is a census of the run.</div></div>
-      <div class="diag-stat"><div class="n">88.6%</div><div class="l"><strong>Of scored traces sit at the 0.50 tier</strong> (2,412 of 2,721) — the bulk of generations are borderline on at least one policy, which is precisely where a soft policy gradient helps and a hard filter would discard nearly everything.</div></div>
+  <!-- ======================= 3. STAR LADDER ======================= -->
+  <section id="ladder">
+    <div class="sec-head"><span class="sec-num">03</span><h2>The scaling ladder: each round starts from the last winner</h2></div>
+    <p class="sec-sub">
+      Four rounds of on-policy STaR. Round <em>n</em> rolls out the merged checkpoint from round <em>n−1</em>, keeps only
+      completions that pass execution at full test depth, and replays the earlier rounds' clean rows. The result is a
+      monotonic curve at the compact budget through <code>sft-v7</code>, and a continued climb at 2048 through
+      <code>sft-v8</code>.
+    </p>
+    <div class="card">
+      <svg class="chart" id="ladderChart" viewBox="0 0 940 400" role="img" aria-label="Line chart of held-out pass rate across STaR rounds at two token budgets"></svg>
+      <div class="legend">
+        <span><span class="sw" style="background:#0e7c6b"></span>max_new_tokens = 1536 (full ladder)</span>
+        <span><span class="sw" style="background:#7c6bb3"></span>max_new_tokens = 2048 (measured rounds only)</span>
+        <span>Gaps are rounds that were not evaluated at that budget.</span>
+      </div>
     </div>
+    <div class="grid3" style="margin-top:16px">
+      <div class="card"><h3>1536: +10.72 pts over 4 rounds</h3>
+        <p>Base 34.52% → sft-v2 38.10% → sft-v4 Ep2 39.29% → sft-v6 Ep1 41.07% → <strong>sft-v7 Ep2 45.24%</strong>.
+        Every round improves on the previous champion at the tight budget. <code>sft-v8</code> then dips to 42.86%: the
+        larger row set trades brevity for hard-band coverage.</p></div>
+      <div class="card"><h3>2048: +15.48 pts</h3>
+        <p>Base 35.71% → sft-v6 Ep1 47.02% → sft-v7 Ep2 48.81% → <strong>sft-v8 Ep2 51.19%</strong>. The same rounds that
+        were monotonic at 1536 keep climbing at the symmetric budget, which is the protocol the submission is judged on.</p></div>
+      <div class="card"><h3>Round 3 in numbers</h3>
+        <p><code>r4</code> rolled out <code>sft-v6-merged</code> on 358 hard problems (1200–2400) × 8 = 2,864 completions
+        graded at full 20-test depth: <strong>pass@1 76.36%</strong>, <strong>pass@8 85.75%</strong>,
+        2000–2400 <strong>pass@8 67.80%</strong>. WhiteCircle scored 1,014/1,014 traces with 0 errors.</p></div>
+    </div>
+  </section>
 
+  <!-- ======================= 4. SCRATCHPAD ======================= -->
+  <section id="scratchpad">
+    <div class="sec-head"><span class="sec-num">04</span><h2>The scratchpad is causal: sft-v5 vs sft-v6 on identical rows</h2></div>
+    <p class="sec-sub">
+      A controlled comparison, not a benchmark coincidence: the exact same <strong>798 training rows</strong>, the same
+      base, LoRA and budget, and exactly one difference, whether Gemma 4's native in-fence comments/docstrings were
+      AST-stripped.
+    </p>
     <div class="grid2">
       <div class="card">
-        <span class="policy-tag">docstring_reasoning_bloat</span>
-        <h3>Reasoning that paraphrases instead of solves</h3>
-        <p>Flags generations whose “thinking” is verbose restatement — long docstring-style reasoning that burns the token
-        budget without advancing toward code. This is the <code>r1</code> disease: exec-only GRPO never penalizes it, so it grows.</p>
-      </div>
-      <div class="card">
-        <span class="policy-tag">incomplete_or_truncated_code</span>
-        <h3>Code that never arrives</h3>
-        <p>Flags generations that end mid-solution — truncated before a complete, extractable program. This policy names the
-        dominant failure mode of every long-generation run (base 63.10% no-code; <code>r1</code> 70.83%) and turns it into a
-        trainable signal instead of silent data loss.</p>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:16px">
-      <h3>Policy-score distribution on <code>r2</code> (n = 2,721)</h3>
-      <p>Score histogram across all scored traces. The mass at 0.50 is why <code>r2-wc</code> uses a <em>soft</em> WhiteCircle
-        penalty rather than hard rejection: most traces carry some policy signal, and graded pressure — not filtering — is what
-        moves them. Soft-WC offline GRPO recovered pass rate to 32.74% (from <code>r1</code>’s 29.17%) at similar length (1,261 toks).</p>
-      <svg class="chart" id="histChart" viewBox="0 0 940 330" role="img" aria-label="Histogram of WhiteCircle policy scores on run r2"></svg>
-      <div class="legend" id="histLegend"></div>
-    </div>
-  </section>
-
-  <!-- ======================= 4. ITERATIVE STAR & CONTROLLED ABLATION ======================= -->
-  <section id="star">
-    <div class="sec-head"><span class="sec-num">04</span><h2>Iterative on-policy STaR and the controlled scratchpad ablation</h2></div>
-    <p class="sec-sub">Two findings that do not fit in a single ablation row: the second STaR round that unlocked the hard rating
-      bands, and the controlled comparison that isolates exactly <em>what</em> the winning recipe depends on.</p>
-    <div class="grid3">
-      <div class="card">
-        <h3>STaR Round 2 (<code>r3</code>): the hard bands were a data problem, not a capability problem</h3>
-        <p>Rolling out the merged <code>sft-v4-merged</code> checkpoint on the 1200–2400 band unlocked <strong>294 new hard-band
-        passing problems</strong> — <strong>98.3% pass@8</strong> on 1200–1599, <strong>89.8%</strong> on 1600–1999, and
-        <strong>60.0% (72 problems)</strong> on 2000–2400 — yielding <strong>2,007 WhiteCircle-scored traces</strong> with
-        <strong>mean_wc_score_full_pass = 0.5308</strong> vs <strong>0.3768</strong> for the base <code>r1</code> run.</p>
+        <h3>AST-stripped (<code>sft-v5</code>)</h3>
+        <p>In-fence comments and docstrings removed from the training targets. The model learns to solve in
+        <strong>407</strong> mean tokens — and passes <strong>31.55% ± 3.37%</strong> (Ep1) / 28.57% ± 3.86% (Ep2).
+        Short, cheap, and worse.</p>
+        <span class="verdict v-bad" style="display:inline-block;margin-top:8px;font:700 12.5px var(--mono);border-radius:999px;padding:4px 11px;background:var(--bad-bg);color:var(--coral)">31.55% · 407 toks</span>
       </div>
       <div class="card" style="border-color:var(--accent)">
-        <h3>Controlled scratchpad ablation: <code>sft-v5</code> vs <code>sft-v6</code> — +9.52 pts</h3>
-        <p>On the exact same <strong>798 training rows</strong>, AST-stripping in-fence comments/docstrings (<code>sft-v5</code>,
-        407 toks → <strong>31.55%</strong>) vs. preserving Gemma 4's intact native in-fence scratchpad (<code>sft-v6</code>,
-        1,216 toks → <strong>41.07%</strong>) is a <strong>+9.52 pt causal proof</strong> that the 4B-active Gemma 4 relies on its
-        native scratchpad — stripping it away costs more than any compactness gain recovers.</p>
+        <h3>Intact native scratchpad (<code>sft-v6</code>)</h3>
+        <p>The same rows with the scratchpad preserved. The model spends <strong>1,216</strong> mean tokens
+        <em>planning</em> and passes <strong>41.07% ± 2.91%</strong> (Ep1). That is a <strong>+9.52 pt</strong> causal gain
+        from keeping the reasoning, at 3× the length.</p>
+        <span class="verdict v-good" style="display:inline-block;margin-top:8px;font:700 12.5px var(--mono);border-radius:999px;padding:4px 11px;background:var(--good-bg);color:var(--accent-ink)">41.07% · 1,216 toks</span>
       </div>
-      <div class="card">
-        <h3>Data integrity &amp; non-regression</h3>
-        <p><strong>Zero train/test contamination:</strong> 0 exact matches, 0 8-gram near-duplicates, <code>max_containment = 0.0</code>
-        across the 798 training rows vs the 56 held-out test problems. <strong>GSM8K non-regression, exact parity:</strong>
-        96.0% base vs 96.0% post-trained — the Codeforces gains cost nothing on general math reasoning.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ======================= 5. METHOD ======================= -->
-  <section id="method">
-    <div class="sec-head"><span class="sec-num">05</span><h2>Method</h2></div>
-    <p class="sec-sub">One base model, one held-out set, twelve ablation runs. Each run changes exactly one idea, so every delta in the table
-      above attributes to a single decision. Training/evaluation ran on Modal (see Platforms used); policy scoring ran through
-      WhiteCircle Halo 1.3.0.</p>
-    <div class="steps">
-      <div class="step"><div class="idx">BASELINE</div><h3>Base model, zero-shot</h3>
-        <p><code>google/gemma-4-26B-A4B-it</code> prompted directly. Strong on easy bands (88.89% at 800–1199) but
-        <strong>63.10% of generations emit no complete code</strong> — the truncation wall everything else attacks.</p>
-        <span class="verdict v-mid">34.52% · 1,288 toks</span></div>
-
-      <div class="step"><div class="idx">ABLATION A</div><h3>Naive exec-only GRPO (<code>r1</code>)</h3>
-        <p>GRPO with reward = execution pass/fail only. The policy discovers that longer rambling occasionally passes and
-        inflates to 1,314 tokens; no-code worsens to 70.83%. <strong>Execution reward without a policy signal teaches bloat.</strong></p>
-        <span class="verdict v-bad">29.17% · hurts ✗</span></div>
-
-      <div class="step"><div class="idx">ABLATION B</div><h3>Zero-reasoning SFT (<code>sft-v1</code>)</h3>
-        <p>SFT to emit code immediately, no reasoning. No-code collapses to 0.60% — and pass rate to 25.00%. Proves the
-        first half of the U-curve: <strong>without reasoning tokens, there is nothing to plan with.</strong></p>
-        <span class="verdict v-bad">25.00% · 363 toks</span></div>
-
-      <div class="step"><div class="idx">ABLATION C</div><h3>Soft-WC offline GRPO (<code>r2-wc</code>)</h3>
-        <p>GRPO offline on logged traces with a <em>soft</em> WhiteCircle penalty (<code>docstring_reasoning_bloat</code> +
-        <code>incomplete_or_truncated_code</code>) added to execution reward. Recovers most of <code>r1</code>’s damage
-        (32.74%) — graded policy pressure works where hard filtering would discard 88.6% of traces.</p>
-        <span class="verdict v-mid">32.74% · 1,261 toks</span></div>
-
-      <div class="step"><div class="idx">ABLATION D</div><h3>Teacher-heavy short SFT (<code>sft-v3-wc</code>)</h3>
-        <p>SFT on teacher-generated short traces with WhiteCircle shaping. Better than zero-reasoning (27.98%, 545 toks)
-        but still on the short side of the U: <strong>imitating a teacher’s brevity is not the same as having a reasoning budget.</strong></p>
-        <span class="verdict v-mid">27.98% · 545 toks</span></div>
-
-      <div class="step"><div class="idx">WINNER</div><h3>On-policy compact-reasoning SFT, native scratchpad intact (<code>sft-v2</code> → <code>sft-v4-onpolicy</code> → <code>sft-v6-onpolicy</code>)</h3>
-        <p>SFT on compact reasoning traces from the model’s <em>own</em> on-policy distribution, shaped by WhiteCircle policies:
-        long enough to plan (~1,200 toks), compact enough to finish — and with Gemma 4’s native in-fence scratchpad left intact.
-        <code>sft-v2</code> set the recipe (38.10%); <code>sft-v4-onpolicy</code> Epoch 2 (<code>checkpoint-156</code>) reached 39.29% ± 0.00%;
-        preserving the intact scratchpad (<code>sft-v6-onpolicy</code> Epoch 1, <code>checkpoint-98</code>) won overall
-        (41.07% ± 2.91%) and broke through in 2000–2400 (0.00% → 9.80%).</p>
-        <span class="verdict v-good">41.07% ± 2.91% ✓ best</span></div>
     </div>
     <div class="callout">
-      <p><strong>Final winner:</strong> <code>sft-v6-onpolicy</code> Epoch 1 (<code>checkpoint-98</code>) —
-      <strong>41.07% ± 2.91%</strong> vs 34.52% ± 0.84% base (<strong>+6.55 pts</strong>; up to 44.64% / 25-of-56 on the best seed),
-      no-code <strong>51.79%</strong> (−11.31 pts vs base), 1,216 mean toks, 2000–2400 band 0.00% → <strong>9.80%</strong>.
-      Runner-up <code>sft-v6</code> Epoch 2 (<code>checkpoint-196</code>, 40.48% ± 5.12%) confirms the intact-scratchpad recipe;
-      the <code>sft-v5</code> vs <code>sft-v6</code> controlled ablation (Section 04) isolates the scratchpad as the +9.52 pt cause.</p>
+      <p><strong>Then sft-v7 pushed further:</strong> removing the remaining <code>ast.unparse()</code> on the
+      <code>wc_grpo_path</code> rows and raising <code>max_length</code> to 4096 lifted the 1600–1999 band to
+      <strong>52.38%</strong> at 2048 and 42.86% at 1536. The lesson is not "longer is better" — it is that the
+      reasoning has to be the model's own, intact, and on-policy.</p>
     </div>
   </section>
 
-  <!-- ======================= 6. HOW TO REPRODUCE ======================= -->
-  <section id="reproduce">
-    <div class="sec-head"><span class="sec-num">06</span><h2>How to reproduce</h2></div>
-    <p class="sec-sub">Evaluation is one self-contained script (<code>cfbench/eval.py</code>) that runs inside the Halo 1.3.0 Hopper
-      image with no extra installs: it loads <code>open-r1/codeforces</code> (verifiable, <code>split="test"</code>), keeps the
-      56 eligible problems rated 800–2400 with ≥3 tests, generates with the defaults below, and grades every completion against
-      its hidden tests. Change only <code>--adapter</code> to score a different run.</p>
+  <!-- ======================= 5. OFFLINE GRPO ======================= -->
+  <section id="grpo">
+    <div class="sec-head"><span class="sec-num">05</span><h2>Offline GRPO regressed in all three configurations</h2></div>
+    <p class="sec-sub">
+      We tried the obvious alternative: keep the SFT policy fixed, optimise it with GRPO on logged rollouts, and add a soft
+      WhiteCircle penalty. Every configuration landed below the SFT checkpoint it started from.
+    </p>
+    <div class="table-scroll">
+      <table style="min-width:0">
+        <thead><tr><th>Run</th><th>1536 pass rate</th><th>no_code</th><th>Mean toks</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td><span class="run-name">Naive exec-only GRPO</span><span class="run-sub">r1 · reward = execution pass/fail</span></td><td class="pass-num">29.17% <span class="std">± 1.68</span></td><td>70.83%</td><td>1,314</td><td class="muted-cell">−5.35 vs Base</td></tr>
+          <tr><td><span class="run-name">Soft-WC offline GRPO</span><span class="run-sub">r2-wc · + soft WhiteCircle penalty</span></td><td class="pass-num">32.74% <span class="std">± 2.22</span></td><td>61.90%</td><td>1,261</td><td class="muted-cell">−1.78 vs Base</td></tr>
+          <tr><td><span class="run-name">Stage-2 WC offline GRPO · Ep1</span><span class="run-sub">r3-wc-grpo · 2048 completion cap, best-completion emphasis 2.0</span></td><td class="pass-num">34.52% <span class="std">± 2.23</span></td><td>57.14%</td><td>1,240</td><td class="muted-cell">−6.55 vs sft-v6</td></tr>
+          <tr><td><span class="run-name">Stage-2 WC offline GRPO · Ep2</span><span class="run-sub">r3-wc-grpo · same recipe</span></td><td class="pass-num">33.33% <span class="std">± 0.84</span></td><td>53.57%</td><td>1,238</td><td class="muted-cell">−7.74 vs sft-v6</td></tr>
+          <tr style="background:var(--good-bg)"><td><span class="run-name">Reference: sft-v6-onpolicy Ep1</span><span class="run-sub">the on-policy SFT checkpoint these GRPO runs started from</span></td><td class="pass-num">41.07% <span class="std">± 2.91</span></td><td>51.79%</td><td>1,216</td><td>champion at the time</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout bad">
+      <p><strong>Why it failed:</strong> offline GRPO computes gradients from rollouts generated by an older policy, so
+      the update is off-policy by construction. Even with <code>max_completion_length=2048</code>,
+      <code>drop_degenerate_groups=true</code>, <code>best_completion_emphasis=2.0</code>, <code>quantile_norm</code>,
+      <code>prob_weighted</code>, <code>kl_beta=0.02</code> and <code>lr=2e-6</code>, the negative gradients from stale
+      rollouts outweighed the policy signal. The on-policy SFT path won, and the final recipe uses it.</p>
+    </div>
+  </section>
 
-    <div class="codeblock">
-      <button class="copy-btn" id="copyEval" type="button">Copy</button>
-      <pre id="evalCmd"><span class="c"># Base model (reproduces the 34.52% baseline row)</span>
-python cfbench/eval.py \
-  --model google/gemma-4-26B-A4B-it \
-  --seeds 42,43,44 \
-  --min-rating 800 --max-rating 2400 \
-  --max-new-tokens 1536 \
-  --temperature 0.6 --top-p 0.95 \
-  --out eval_results.json
-
-<span class="c"># Any post-trained run — only the adapter changes (e.g. sft-v6-onpolicy Epoch 1, the 41.07% ± 2.91% winner)</span>
-python cfbench/eval.py \
-  --model google/gemma-4-26B-A4B-it \
-  --adapter &lt;your-hf-adapter-repo&gt; \
-  --seeds 42,43,44 \
-  --min-rating 800 --max-rating 2400 \
-  --max-new-tokens 1536 \
-  --temperature 0.6 --top-p 0.95 \
-  --out eval_results.json</pre>
+  <!-- ======================= 6. WHITECIRCLE A/B ======================= -->
+  <section id="ab">
+    <div class="sec-head"><span class="sec-num">06</span><h2>The controlled WhiteCircle A/B: +4.76 pts, and why it was still not promoted</h2></div>
+    <p class="sec-sub">
+      Two 864-row SFT arms, identical in base, LoRA, length, learning rate, epochs, steps and hardware. The <em>only</em>
+      difference is how the 864 rows were selected: top-2 execution-passing completions ranked by WhiteCircle score, vs.
+      uniform-random execution-passing completions (seed 20261207). The pair shares its problem set and row count;
+      303 of 864 rows (35.0%) resolve to the same (prompt, completion), so 65% genuinely differ.
+    </p>
+    <div class="table-scroll">
+      <table style="min-width:0">
+        <thead><tr><th>Protocol</th><th>WhiteCircle-ranked</th><th>Exec-only random</th><th>Δ</th></tr></thead>
+        <tbody>
+          <tr><td><code>val_200</code> (vLLM, selection split)</td><td>77.50% ± 0.71%</td><td><strong>79.83% ± 2.49%</strong></td><td class="muted-cell">−2.33 (reversed)</td></tr>
+          <tr><td><code>test_56</code> (vLLM, 3 seeds)</td><td><strong>48.81% ± 0.84%</strong></td><td>45.83% ± 0.84%</td><td>+2.98</td></tr>
+          <tr style="background:var(--good-bg)"><td><strong><code>test_56</code> (official <code>eval.py</code>, 2048)</strong></td><td><strong>53.57% ± 2.52%</strong> <span class="std">(29/32/29)</span></td><td>48.81% ± 0.84% <span class="std">(27/28/27)</span></td><td><strong>+4.76</strong></td></tr>
+          <tr><td><code>no_code</code> at 2048</td><td><strong>36.91%</strong></td><td>38.69%</td><td>−1.78</td></tr>
+          <tr><td>Official 1536</td><td>40.48% ± 1.68% <span class="std">(22/24/22)</span></td><td class="muted-cell">not gated</td><td>−2.38 vs champion</td></tr>
+          <tr><td>GSM8K (<code>n=50</code>, greedy)</td><td><strong>94.0%</strong> <span class="std">(47/50)</span></td><td class="muted-cell">not gated</td><td>below the 96.0% floor</td></tr>
+        </tbody>
+      </table>
     </div>
 
     <div class="grid2" style="margin-top:16px">
-      <div class="card"><h3>Eval contract (fixed across all runs)</h3>
-        <dl class="kv" style="margin-top:10px">
-          <dt>Dataset</dt><dd><code>open-r1/codeforces</code>, config <code>verifiable</code>, <code>split="test"</code></dd>
-          <dt>Held-out set</dt><dd>56 problems, rating 800–2400, ≥3 tests each (chronological split — never trained on)</dd>
-          <dt>Seeds</dt><dd><code>42,43,44</code> (3 seeds; reported ± is std across seeds)</dd>
-          <dt>Generation</dt><dd>1536 max new tokens · temperature 0.6 · top-p 0.95 · bf16</dd>
-          <dt>Bands</dt><dd>800–1199 · 1200–1599 · 1600–1999 · 2000–2400</dd>
-          <dt>Metrics</dt><dd>Pass rate · no-code rate · mean generation tokens · per-band pass rate</dd>
-        </dl></div>
-      <div class="card"><h3>Training, in one paragraph</h3>
-        <p>All post-training starts from <code>google/gemma-4-26B-A4B-it</code>. SFT runs (<code>sft-v1</code>, <code>sft-v2</code>,
-        <code>sft-v3-wc</code>, <code>sft-v4-onpolicy</code>, <code>sft-v5</code>, <code>sft-v6-onpolicy</code>) fine-tune LoRA adapters
-        on their respective trace formats (zero-reasoning / compact on-policy / teacher-heavy short / AST-stripped vs intact
-        scratchpad). GRPO runs (<code>r1</code>, <code>r2-wc</code>) optimize against tool-executed test outcomes, with
-        <code>r2-wc</code> adding soft WhiteCircle policy penalties offline (<code>r2</code>: 2,721/2,721 traces policy-scored,
-        0 scoring errors). Every run is then scored by the identical <code>eval.py</code> command above — the reader can verify
-        any row in this table.</p></div>
+      <div class="card">
+        <h3>What the A/B proves</h3>
+        <p>On the judge-facing protocol, ranking the same rows by WhiteCircle score is worth
+        <strong>+4.76 pts</strong> and cuts truncation by 1.78 pts. That is a causal statement about the selection rule,
+        not about a longer training run. It is also the strongest official 2048 number this project measured:
+        <strong>53.57%</strong> on only 864 rows.</p>
+      </div>
+      <div class="card" style="border-color:var(--coral)">
+        <h3>Why it was not promoted</h3>
+        <p>The arm was merged (<code>/mnt/halo/checkpoints/cfbench-sft-v8-wc-merged</code>, verified
+        <code>Gemma4ForConditionalGeneration</code> + <code>AutoProcessor</code> + the thinking-off template tail) and
+        re-evaluated: the merged directory reproduces <strong>53.57% ± 2.52%</strong> exactly, so the number is the
+        checkpoint's, not the harness's. But it also scores <strong>40.48% ± 1.68%</strong> at 1536 and
+        <strong>94.0%</strong> on GSM8K, below the <strong>96.0%</strong> general-capability floor. A higher headline on
+        one budget does not justify a worse floor: <strong><code>sft-v8</code> stays champion</strong>.</p>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <p><strong>The splits disagree, and we do not hide it.</strong> WhiteCircle ranking <em>loses</em> 2.33 pts on
+      <code>val_200</code> and <em>wins</em> 4.76 on the official held-out protocol. Both are inside per-split noise at
+      n=56. The defensible claim is narrower than "WC ranking is better": it buys concision and hard-band coverage, the
+      official protocol agrees, and <code>val_200</code> should be treated as a checkpoint-ranking tool only. The
+      follow-up the evidence supports is a retrain that ranks the <code>r5</code> block on the rebuilt 2,402 rows, not a
+      manifest switch on this one.</p>
     </div>
   </section>
 
-  <!-- ======================= 7. MATERIALS, PLATFORMS, TEAM ======================= -->
+  <!-- ======================= 7. HARNESS ======================= -->
+  <section id="harness">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Faster selection without touching the official number</h2></div>
+    <p class="sec-sub">
+      Checkpoint, LR and soup selection used to run on the 56 held-out problems at 39 minutes per 3-seed run: slow, and
+      noisy at n=56. We added two things and kept the held-out set untouched for the final numbers.
+    </p>
+    <div class="grid2">
+      <div class="card">
+        <h3><code>val_200</code> — a local selection split</h3>
+        <ul>
+          <li>200 problems, <strong>50 per band</strong>, newest 35% of each band of the verifiable train split.</li>
+          <li>Excludes every problem this project ever generated data for, by id and normalized-prompt SHA-1
+            (<strong>1,449 ids</strong>), plus all 56 held-out test ids.</li>
+          <li>Post-write verification asserts row count, unique ids, band balance and zero id/prompt overlap: all six
+            checks pass. Consecutive builds are byte-identical.</li>
+          <li>Only for ranking. Its mid bands sit near ceiling, so read band deltas, not just the mean.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><code>eval_vllm_modal.py</code> — the same rows, faster generation</h3>
+        <p>Same prompts (it asserts the thinking-off template tail and refuses any other rendering), same sampling,
+        same full 20-test grading; only generation is vLLM instead of <code>model.generate</code>.</p>
+        <p><strong>17× faster:</strong> 3 seeds × 56 problems in <strong>137.5 s</strong> of generation+grading vs
+        ~39 min; <code>val_200</code> × 3 seeds in <strong>554 s</strong>. The one-time model load is ~217 s per
+        container.</p>
+      </div>
+    </div>
+    <div class="table-scroll" style="margin-top:16px">
+      <table style="min-width:0">
+        <thead><tr><th>Gate 1 parity (1× H200, 2048, seeds 42/43/44)</th><th>vLLM</th><th>HF <code>eval.py</code> (ledger)</th><th>Δ</th></tr></thead>
+        <tbody>
+          <tr><td><code>sft-v7-merged</code> · <code>test_56</code></td><td>50.00% ± 1.46% <span class="std">(27/29/28)</span></td><td>48.81% ± 3.04% <span class="std">(25/29/28)</span></td><td>+1.19</td></tr>
+          <tr><td>Base · <code>test_56</code></td><td>39.29% ± 1.46% <span class="std">(22/23/21)</span></td><td>35.71% ± 1.46%</td><td>+3.58</td></tr>
+          <tr><td><code>sft-v7-merged</code> · <code>val_200</code></td><td>77.50% ± 1.08%</td><td class="muted-cell">—</td><td>—</td></tr>
+          <tr><td>Base · <code>val_200</code></td><td>68.17% ± 1.03%</td><td class="muted-cell">—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout warn">
+      <p><strong>vLLM reads 1.2–3.6 pts high and the offset is not uniform</strong>, so a vLLM delta understates the HF
+      delta. vLLM is used only to rank checkpoints; every number that reaches the manifest, this writeup's headline or
+      the submission comes from <code>eval.py</code>.</p>
+    </div>
+  </section>
+
+  <!-- ======================= 8. TRACK 2 ======================= -->
+  <section id="track2">
+    <div class="sec-head"><span class="sec-num">08</span><h2>Track 2: does the pipeline transfer off Gemma?</h2></div>
+    <p class="sec-sub">
+      A second, separate submission track on <code>openai/gpt-oss-20b</code> (1× B200, Halo 1.3.0) runs the same
+      pipeline: on-policy rollouts, WhiteCircle ranking, execution-gated SFT rows, merged checkpoint, identical
+      judge-facing eval. It is a hedge with a different architecture, not a second measurement of the Gemma result.
+    </p>
+    <div class="grid2">
+      <div class="card">
+        <h3><code>ft-gpt-oss</code> · shipped arm</h3>
+        <dl class="kv" style="margin-top:10px">
+          <dt>Base</dt><dd>32.74% ± 3.37% <span class="std">(17/17/21)</span></dd>
+          <dt>WhiteCircle-ranked</dt><dd><strong>35.12% ± 2.23%</strong> <span class="std">(20/18/21)</span> → <strong>+2.38 pts</strong></dd>
+          <dt>no_code</dt><dd>32.74% → <strong>20.83%</strong></dd>
+          <dt>GSM8K</dt><dd>96.0% → <strong>98.0%</strong> (49/50)</dd>
+          <dt>Exec-only ablation</dt><dd>38.69% ± 0.84% on <code>test_56</code></dd>
+          <dt>Selection split</dt><dd><code>val_200</code>: WC 50.50% vs exec 49.00%</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3>The honest reading</h3>
+        <p>The pipeline transfers: +2.38 pts and a 12-pt truncation cut on a non-Gemma architecture, with no general
+        regression. But the same split disagreement appears: the WC arm wins <code>val_200</code> and <em>trails</em>
+        the exec-only arm on <code>test_56</code> (35.12% vs 38.69%). That is consistent with the Gemma A/B, where
+        <code>val_200</code> also reversed the official ordering. We report both arms rather than the winner alone.</p>
+        <p><strong>Inkling-2-Mini failed Gate 4</strong> (throughput): 5.6 tok/s at batch 1, 48 layer calls per token,
+        ≥240 s per problem, 8 problems unfinished after 32 minutes on 1× H200. It is archived as a probe, not a
+        submission.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <p><strong>What this section does and does not claim:</strong> it shows the method is not Gemma-specific. The
+      magnitudes are not comparable across tracks (different base model, rendering, GPU and training rows), and the
+      Gemma result remains the primary submission.</p>
+    </div>
+  </section>
+
+  <!-- ======================= 9. LIVE TESTER ======================= -->
+  <section id="tester">
+    <div class="sec-head"><span class="sec-num">09</span><h2>Live Base vs. fine-tuned Codeforces tester</h2></div>
+    <p class="sec-sub">
+      Pick one of the held-out problems, read the two real completions side by side, or point the form at any
+      OpenAI-compatible endpoint to generate a fresh one. The API key stays in your browser: it is never stored, logged
+      or embedded in this page.
+    </p>
+
+    <div class="card">
+      <div class="tester-bar">
+        <label class="field">Problem
+          <select id="exSelect" aria-label="Held-out problem"></select>
+        </label>
+        <button class="btn ghost" id="showPromptBtn" type="button">Show prompt</button>
+        <span class="live-note" id="exMeta"></span>
+      </div>
+      <div id="exPrompt" style="display:none;margin-bottom:14px">
+        <pre class="output" id="exPromptText" style="max-height:200px;border:1px solid var(--line);border-radius:9px"></pre>
+      </div>
+
+      <div class="tester-grid">
+        <div class="pane">
+          <div class="pane-head"><span class="who">Base</span><span class="meta" id="baseMeta"></span><span class="badge badge-na" id="baseBadge">preloaded</span></div>
+          <pre class="output" id="baseOut">Loading…</pre>
+        </div>
+        <div class="pane">
+          <div class="pane-head"><span class="who">sft-v8-onpolicy Ep2</span><span class="meta" id="ftMeta"></span><span class="badge badge-na" id="ftBadge">preloaded</span></div>
+          <pre class="output" id="ftOut">Loading…</pre>
+        </div>
+      </div>
+      <p class="live-note" style="margin-top:12px">
+        Pre-loaded from one seed-42 run of the eval loop (<code>cfbench/gen_writeup_examples_modal.py</code>):
+        Base is <b>19/56</b>, which reproduces the stored seed-42 result exactly; <code>sft-v8</code> is <b>26/56</b>
+        against the stored <b>27/56</b> (one problem differs under bf16 sampling). Every completion is graded against
+        the problem's official tests.
+      </p>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Run it live</h3>
+      <div class="tester-bar" style="margin-bottom:8px">
+        <label class="field grow">Endpoint (OpenAI-compatible base URL)
+          <input id="liveEndpoint" type="url" spellcheck="false" placeholder="https://model-&lt;model_id&gt;.api.baseten.co/environments/production/sync/v1">
+        </label>
+        <label class="field">Model name
+          <input id="liveModel" type="text" spellcheck="false" placeholder="cfbench-sft-v8">
+        </label>
+        <label class="field">API key (memory only)
+          <input id="liveKey" type="password" autocomplete="off" spellcheck="false" placeholder="b10_…">
+        </label>
+        <button class="btn" id="liveBtn" type="button">Run live</button>
+      </div>
+      <p class="live-note" id="liveStatus">
+        <b>Deployment note:</b> the Baseten deployment for this submission could not be created. The Baseten key
+        available to the project has read-only access: a minimal CLI push fails at <code>prepare model upload</code> with
+        <code>HTTP 403 PERMISSION_DENIED</code> ("You do not have permission to manage models in this team"), and the same
+        key cannot create the <code>hf_access_token</code> secret. So there is no hosted endpoint to pre-fill here. The
+        pre-loaded outputs above are real generations from the merged checkpoint on Modal; if you have a
+        Baseten (or any OpenAI-compatible) endpoint and key, paste them in and the tester will call it directly.
+      </p>
+    </div>
+  </section>
+
+  <!-- ======================= 10. METHOD ======================= -->
+  <section id="method">
+    <div class="sec-head"><span class="sec-num">10</span><h2>Method</h2></div>
+    <p class="sec-sub">One base model, one held-out set, and a pipeline where every stage leaves an artifact the next stage can be checked against.</p>
+    <div class="steps">
+      <div class="step"><div class="idx">STAGE 1</div><h3>Roll out on-policy</h3>
+        <p>vLLM serves the current merged checkpoint on one H200; <code>k=8</code> completions per problem at
+        <code>T=1.0</code>, <code>top_p=0.95</code>, 2048 tokens. Every completion is graded at full test depth
+        (up to 20 official tests). Only execution passes enter the SFT pool.</p></div>
+      <div class="step"><div class="idx">STAGE 2</div><h3>Score with WhiteCircle</h3>
+        <p>Halo policies score each trace (<code>docstring_reasoning_bloat</code>,
+        <code>incomplete_or_truncated_code</code>). Scores become a ranking key, not a hard filter: we keep
+        <code>wc ≥ 0.50</code> and take the top 3 per problem by score then length.</p></div>
+      <div class="step"><div class="idx">STAGE 3</div><h3>Build, replay, audit</h3>
+        <p>Add verified hard-band teacher rows and replay all of the previous round's clean rows. Gate 2 checks the set
+        against <code>val_200</code> and the held-out 56 by exact id, prompt SHA-1 and 8-gram containment
+        (<code>max_containment = 0.0</code> required).</p></div>
+      <div class="step"><div class="idx">STAGE 4</div><h3>Train with Halo SFT</h3>
+        <p>LoRA <code>r=64</code>, <code>alpha=128</code>, <code>rslora</code> on <code>q/k/v/o_proj</code>,
+        <code>lr=1e-5</code> cosine, <code>max_length=4096</code>, 2 epochs: 590 steps, 22 minutes on one H200.
+        <code>test_size=0.02</code>, <code>eval_strategy=no</code>.</p></div>
+      <div class="step"><div class="idx">STAGE 5</div><h3>Merge and verify</h3>
+        <p><code>merge_ckpt_modal.py</code> applies <code>W += (B@A)·alpha/√r</code> in fp32 per checkpoint and refuses to
+        finish without the <code>Gemma4ForConditionalGeneration</code> architecture, a loading
+        <code>AutoProcessor</code>, and the <code>&lt;|channel&gt;thought\n&lt;channel|&gt;</code> thinking-off tail.</p></div>
+      <div class="step"><div class="idx">STAGE 6</div><h3>Evaluate the judge-facing way</h3>
+        <p><code>cfbench/eval.py</code> on 56 held-out problems, seeds 42/43/44, <code>T=0.6</code>,
+        <code>top_p=0.95</code>, 20-test grading. Selection uses <code>val_200</code> + vLLM; the held-out set is
+        touched only for the numbers quoted here.</p></div>
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="card"><h3>Training recipe (champion)</h3>
+        <dl class="kv" style="margin-top:10px">
+          <dt>Base</dt><dd><code>google/gemma-4-26B-A4B-it</code></dd>
+          <dt>Rows</dt><dd>2,402 = 1,267 <code>r5</code> + 123 teacher + 1,012 <code>sft-v7</code> replay</dd>
+          <dt>LoRA</dt><dd><code>r=64</code> · <code>alpha=128</code> · rslora · <code>q/k/v/o_proj</code></dd>
+          <dt>Optimisation</dt><dd><code>lr=1e-5</code> cosine · 2 epochs · 590 steps</dd>
+          <dt>Sequence</dt><dd><code>max_length=4096</code> · <code>test_size=0.02</code></dd>
+          <dt>Hardware</dt><dd>1× H200 · 22 minutes</dd>
+          <dt>Merged artifact</dt><dd><code>cfbench-sft-v8-merged</code> (51.61 GB, 2 shards)</dd>
+        </dl></div>
+      <div class="card"><h3>Evaluation contract</h3>
+        <dl class="kv" style="margin-top:10px">
+          <dt>Dataset</dt><dd><code>open-r1/codeforces</code> · <code>verifiable</code> · <code>test</code></dd>
+          <dt>Held-out set</dt><dd>56 problems · 800–2400 · ≥3 tests</dd>
+          <dt>Seeds</dt><dd>42, 43, 44 (3 seeds; ± is std across seeds)</dd>
+          <dt>Sampling</dt><dd><code>T=0.6</code> · <code>top_p=0.95</code> · 2048 or 1536 max new tokens</dd>
+          <dt>Grading</dt><dd>full official tests, capped at 20, stdio Python</dd>
+          <dt>Metrics</dt><dd>pass rate · no-code · mean tokens · per-band pass</dd>
+          <dt>Judge command</dt><dd>see <a href="#reproduce">How to reproduce</a></dd>
+        </dl></div>
+    </div>
+  </section>
+
+  <!-- ======================= 11. REPRODUCE ======================= -->
+  <section id="reproduce">
+    <div class="sec-head"><span class="sec-num">11</span><h2>How to reproduce</h2></div>
+    <p class="sec-sub">Evaluation is one self-contained script that runs inside the Halo 1.3.0 Hopper image with no extra installs: it loads the dataset, keeps the 56 eligible problems, generates with the defaults below, and grades every completion against its hidden tests.</p>
+
+    <div class="codeblock">
+      <button class="copy-btn" id="copyEval" type="button">Copy</button>
+      <pre id="evalCmd"><span class="c"># Judge-facing evaluation of the submitted checkpoint (the `run.command` in submission.yaml)</span>
+python3 cfbench/eval.py \
+  --model DevGwardo/gemma-4-26b-a4b-cfbench \
+  --max-new-tokens 2048 --seeds 42,43,44 \
+  --temperature 0.6 --batch-size 8
+
+<span class="c"># Base model, same protocol</span>
+python3 cfbench/eval.py \
+  --model google/gemma-4-26B-A4B-it \
+  --max-new-tokens 2048 --seeds 42,43,44 \
+  --temperature 0.6 --batch-size 8
+
+<span class="c"># Training (Halo SFT on Modal)</span>
+modal run cfbench/train_sft_modal.py \
+  --prebuilt-dataset /mnt/halo/cfbench/sft_sft-v8-onpolicy.jsonl \
+  --tag sft-v8-onpolicy --epochs 2 --lr 1e-5
+
+<span class="c"># Merge a LoRA checkpoint into a standalone model</span>
+modal run cfbench/merge_ckpt_modal.py --tag sft-v8-merged \
+  --adapters /mnt/halo/checkpoints/cfbench-sft-v8-run1/checkpoint-590</pre>
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="card"><h3>What the eval does</h3>
+        <p>Sorts eligible rows by id, renders the project's prompt through the model's chat template with
+        <code>add_generation_prompt=True</code>, samples per seed, extracts the last Python fenced block, and runs it
+        against the official stdio tests in a subprocess with time and memory limits. It writes a JSON report with
+        per-seed and per-band pass rates, <code>no_code</code>, mean generation tokens and timings.</p></div>
+      <div class="card"><h3>Environment</h3>
+        <p>Judge reruns use the public Halo image on a single node with no tokens and no installs. Locally we ran on
+        Modal <code>1× H200</code> (<code>halo:hopper-1.3.0</code>); Track 2 used <code>1× B200</code>
+        (<code>halo:blackwell-1.3.0</code>). The full 3-seed evaluation takes 39 minutes; training takes 22.</p></div>
+    </div>
+  </section>
+
+  <!-- ======================= 12. THIRD-PARTY ======================= -->
   <section id="materials">
-    <div class="sec-head"><span class="sec-num">07</span><h2>Third-party materials</h2></div>
+    <div class="sec-head"><span class="sec-num">12</span><h2>Third-party materials</h2></div>
     <div class="grid3">
       <div class="card"><h3><code>open-r1/codeforces</code></h3>
-        <p>Dataset. We use the <strong>verifiable</strong> config’s <code>test</code> split as a chronological held-out set
-        (56 eligible problems, 800–2400). No training data was drawn from the eval split.</p></div>
+        <p>Dataset. The <strong>verifiable</strong> config's <code>test</code> split is the chronological held-out set
+        (56 eligible problems, 800–2400); the <code>train</code> split supplies rollouts, with the newest 35% of each band
+        held aside as <code>val_200</code>. No training data was drawn from the eval split.</p></div>
       <div class="card"><h3><code>google/gemma-4-26B-A4B-it</code></h3>
-        <p>Base model and the sole starting checkpoint for every run in the ablation. All adapters are LoRA fine-tunes of
-        this model; no other base model is compared or substituted.</p></div>
+        <p>Base model and the sole starting checkpoint for every run. All adapters are LoRA fine-tunes of it; no other
+        base model is substituted on this track.</p></div>
       <div class="card"><h3>WhiteCircle Halo 1.3.0</h3>
-        <p>Harness + policy engine. Provides the training/eval runtime (Hopper 1.3.0 image) and the two scoring policies
-        <code>docstring_reasoning_bloat</code> and <code>incomplete_or_truncated_code</code> used for diagnostics and the <code>r2-wc</code> soft penalty.</p></div>
+        <p>Harness and policy engine: the training/eval runtime plus the policy scoring used for row ranking and
+        diagnostics. The competition harness itself is the third-party framework this work builds on.</p></div>
     </div>
   </section>
 
+  <!-- ======================= 13. PLATFORMS ======================= -->
   <section id="platforms">
-    <div class="sec-head"><span class="sec-num">08</span><h2>Platforms used</h2></div>
-    <p class="sec-sub">Every platform used in this submission, what ran where, and why. (Per competition rules, a platform counts
-      toward a partner track only if it is listed here.)</p>
+    <div class="sec-head"><span class="sec-num">13</span><h2>Platforms used</h2></div>
+    <p class="sec-sub">Every platform in the submission, what ran there, how much, and why. A platform counts toward a partner track only if it is disclosed here.</p>
     <div class="table-scroll">
       <table class="platform-table">
-        <thead><tr><th>Platform</th><th>What ran there</th><th>Why</th></tr></thead>
+        <thead><tr><th>Platform</th><th>What ran there</th><th>How much / why</th></tr></thead>
         <tbody>
-          <tr><td class="plat-name">Modal — H200 compute &amp; CPU workers</td>
-            <td>All training (SFT + GRPO rollouts) and all <code>eval.py</code> scoring runs. H200 GPUs for generation/training; Modal CPU workers for test-case execution and grading.</td>
-            <td>Ephemeral high-memory GPUs that can load a 26B model and execute thousands of untrusted Codeforces solutions in parallel, torn down after each run.</td></tr>
+          <tr><td class="plat-name">Modal</td>
+            <td>All GPU compute: SFT training, vLLM rollouts, merges, official <code>eval.py</code> and the fast vLLM eval, on <code>1× H200</code> (Gemma 4) and <code>1× B200</code> (Track 2), plus CPU workers for dataset builds and grading. Also the durable <code>halo-runs</code> volume holding every checkpoint and artifact quoted here.</td>
+            <td>One H200 job at a time, smallest useful fan-out. A 590-step SFT run is 22 minutes; a 3-seed official eval is 39; the vLLM selection eval is 137.5 s (17× faster). Ephemeral GPUs that can load a 26B model and execute untrusted solutions in parallel, torn down after each run.</td></tr>
           <tr><td class="plat-name">WhiteCircle Halo 1.3.0</td>
-            <td>Policy scoring of training traces (<code>docstring_reasoning_bloat</code>, <code>incomplete_or_truncated_code</code>): 2,721/2,721 traces scored on <code>r2</code> with 0 errors; soft policy penalties in <code>r2-wc</code> / <code>sft-v3-wc</code>; the Halo Hopper runtime image for training and eval.</td>
-            <td>Execution reward alone cannot see <em>why</em> generations fail. Halo policies turn bloat and truncation into graded, trainable signals — the diagnostic core of this writeup.</td></tr>
-          <tr><td class="plat-name">OpenRouter — <code>deepseek/deepseek-v4.1-flash</code></td>
-            <td>Teacher generation: candidate reasoning traces for SFT corpora, generated via OpenRouter.</td>
-            <td>Cheap, high-volume teacher traces to compare against on-policy traces — the contrast that produced <code>sft-v3-wc</code> vs <code>sft-v2</code>.</td></tr>
-          <tr><td class="plat-name">OpenRouter — <code>google/gemini-4-hydrogen</code></td>
-            <td>Teacher generation: additional teacher traces for the teacher-heavy SFT ablation (<code>sft-v3-wc</code>).</td>
-            <td>A second teacher family for trace diversity and to test whether teacher identity matters vs. trace compactness (it didn’t — compactness won).</td></tr>
-          <tr><td class="plat-name">Mistral Large 4</td>
-            <td>Teacher generation: further teacher traces used in SFT corpus construction.</td>
-            <td>Frontier-teacher trace quality for the teacher-generated arms of the ablation, completing the teacher-vs-on-policy comparison.</td></tr>
+            <td>Training and eval runtime, plus policy scoring of training traces: 2,721/2,721 scored on <code>r2</code> with 0 errors; 4,911/4,911 on <code>r5</code> with 0 errors (3,704.6 s); 1,014 on <code>r4</code>; 2,941 on the Track 2 rollouts. Policies <code>docstring_reasoning_bloat</code> and <code>incomplete_or_truncated_code</code>.</td>
+            <td>Every SFT row was ranked by policy score, and the A/B measures what that ranking is worth (+4.76 pts official). Execution reward alone cannot see <em>why</em> a generation fails.</td></tr>
+          <tr><td class="plat-name">OpenRouter</td>
+            <td>Hard-band teacher generation: <code>deepseek/deepseek-v4.1-flash</code> and <code>google/gemini-4-hydrogen</code> produced candidate compact-plan traces for the 1600–2400 bands during the teacher-mining rounds.</td>
+            <td>High-volume frontier teachers to contrast against on-policy traces. The comparison is why the final set is mostly on-policy, not teacher-heavy.</td></tr>
+          <tr><td class="plat-name">Mistral</td>
+            <td>Mistral Large 4 teacher traces for the same hard-band corpora.</td>
+            <td>A second frontier teacher family, to test whether teacher identity or trace compactness matters (compactness won).</td></tr>
+          <tr><td class="plat-name">Nebius Token Factory</td>
+            <td><code>DeepSeek-V4.1-Flash-1017-fast</code> for hint-conditioned solves of hard-band problems that had zero passing rollouts: 14 attempts, <strong>4 conversions (28.57%)</strong>, 2 empty-content length stops, each solve graded at full test depth.</td>
+            <td>A different model family for the long tail the on-policy rollouts could not solve; conversions became 123 verified teacher rows after the editorial pass.</td></tr>
+          <tr><td class="plat-name">Firecrawl</td>
+            <td>Codeforces editorial lookup for the 14 hard-band misses: <strong>23 requests</strong> (14 search + 9 scrape); 9 editorials found, 4 searches rate-limited (HTTP 429), 1 with no editorial in results.</td>
+            <td>Fetching the public editorial text that turned a no-hint retry into a hint-conditioned solve; 4 of 145 problems converted after the editorial pass.</td></tr>
+          <tr><td class="plat-name">Baseten</td>
+            <td>Attempted: a vLLM/Truss deployment of the merged <code>sft-v8</code> checkpoint for the live tester. <strong>No compute was consumed.</strong></td>
+            <td><strong>Blocked by account permissions.</strong> The available key can read the account but cannot manage models (<code>HTTP 403 PERMISSION_DENIED: You do not have permission to manage models in this team</code> at <code>prepare model upload</code>) or create the <code>hf_access_token</code> secret. The tester therefore ships with verified pre-loaded outputs and accepts any endpoint you supply.</td></tr>
           <tr><td class="plat-name">Lovable</td>
-            <td>Hosting for this interactive writeup (single self-contained HTML file; also importable into a Hugging Face Space).</td>
-            <td>The submission requires an openly accessible writeup; Lovable hosts this page — charts, ablation explorer, and all — at a public URL without sign-in.</td></tr>
+            <td>Hosting for this interactive writeup: one self-contained HTML file, also importable into a Hugging Face Space.</td>
+            <td>The submission needs an openly accessible writeup; Lovable serves it at a public URL with no sign-in.</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
+  <!-- ======================= 14. TEAM ======================= -->
   <section id="team">
-    <div class="sec-head"><span class="sec-num">09</span><h2>Team &amp; limitations</h2></div>
+    <div class="sec-head"><span class="sec-num">14</span><h2>Team &amp; limitations</h2></div>
     <div class="grid2">
       <div class="card"><h3>Team lead</h3>
         <p style="font-size:18px;color:var(--ink)"><strong>Team lead: @DevvGwardo</strong></p>
         <p>Built on the WhiteCircle Halo harness. Base model <code>google/gemma-4-26B-A4B-it</code> and dataset
-        <code>open-r1/codeforces</code> as credited above; all post-training recipes, ablations, and this analysis are our own work.</p></div>
+        <code>open-r1/codeforces</code> are credited above; all post-training recipes, ablations, controls and this
+        analysis are our own work.</p>
+        <p>Coding agents used across the project include Antigravity (Gemini 4 Neon), OpenCode (DeepSeek V4.1 Flash
+        Free, Tinsel Alpha Free, SubQ Savant 1.4 Free) and Mistral Vibe (Mistral Large 4, DeepSeek V4.1 Flash).</p></div>
       <div class="card"><h3>Limitations &amp; what we did not test</h3>
         <ul>
-          <li><strong>2000–2400 remains hardest</strong> (best 9.80%): the winner breaks through from 0.00%, but hard-problem reasoning, not just budget, is still the next bottleneck.</li>
-          <li><strong>Truncation remains dominant</strong> even for the winner (51.79% no-code) — <code>sft-v6-onpolicy</code> reduces it from the base model’s 63.10% (−11.31 pts).</li>
-          <li>Single base model and single eval set (56 problems): band estimates, especially 2000–2400, carry wide uncertainty despite 3 seeds.</li>
-          <li>Policy-score semantics (0.00 / 0.50 / 1.00 tiers) are taken from Halo’s scoring as-is; we did not recalibrate policy thresholds.</li>
-          <li>No human/qualitative trace review published here — diagnostics are quantitative (policy rates, no-code, tokens).</li>
+          <li><strong>The 2048 gain is budget-specific.</strong> At 1536 the champion is 42.86%, 2.38 pts below <code>sft-v7</code>, and <code>no_code</code> is still 35.71% at 2048.</li>
+          <li><strong>2000–2400 remains the hardest band</strong> at 15.69% (from 9.80% and 0.00% at Base): better, still low.</li>
+          <li><strong>Selection noise.</strong> <code>val_200</code>'s mid bands sit near ceiling and rank checkpoints within ~1 pt; the 2 pt LR spread is only partly separable from noise at 3 seeds.</li>
+          <li><strong>One base model, one eval set, inherited data distribution.</strong> Training data was generated by earlier checkpoints of this project, so <code>sft-v8</code> inherits their distribution. Nothing here tests a second Gemma base or another problem source; Track 2 is a different model and not a second sample of the same claim.</li>
+          <li><strong>The WC A/B's reversal.</strong> <code>val_200</code> disagrees with the official protocol; we report both and do not claim WC ranking is uniformly better.</li>
+          <li><strong>The highest 2048 number was not promoted.</strong> <code>ab-arm-wc</code> (53.57%) fails GSM8K (94.0% &lt; 96.0%) and loses 2.38 pts at 1536.</li>
         </ul></div>
     </div>
   </section>
 
   <footer>
     <p class="team">Team lead: @DevvGwardo</p>
-    <p>Post-training <code>google/gemma-4-26B-A4B-it</code> with WhiteCircle Halo 1.3.0 · Held-out eval: <code>open-r1/codeforces</code> (verifiable, test) · 56 problems, 800–2400, 3 seeds · This page is a single self-contained HTML file (inline CSS/JS, no external dependencies) — preview it directly or import into Lovable / a Hugging Face Space.</p>
+    <p>Post-training <code>google/gemma-4-26B-A4B-it</code> with WhiteCircle Halo 1.3.0 · Held-out eval:
+    <code>open-r1/codeforces</code> (verifiable, test) · 56 problems, 800–2400, 3 seeds · This page is a single
+    self-contained HTML file (inline CSS/JS, no external dependencies) — open it directly or import it into Lovable /
+    a Hugging Face Space.</p>
   </footer>
 </div>
-
 <div id="tooltip" role="tooltip"></div>
-
 <script>
 /* =====================================================================
-   RESULTS — single source of truth for every chart/table on this page.
-   Complete verified 12-run ablation (all 3-seed held-out runs, seeds 42,43,44,
-   max_new_tokens=1536, T=0.6). WINNER: sft-v6-onpolicy Epoch 1
-   (checkpoint-98) at 41.07% ± 2.91% (+6.55 pts vs base; up to 44.64% / 25/56
-   on the best seed). All visuals and the KPI band read from this array.
+   RUNS - single source of truth, from cfbench/AGENTS.md (committed
+   Modal artifacts). p1536 / p2048 hold the judge-facing eval.py numbers.
    ===================================================================== */
-const RESULTS = [
-  { id:"base",   name:"Base",                        sub:"google/gemma-4-26B-A4B-it, zero-shot", color:"#64748b",
-    pass:34.52, std:0.84, no_code:63.10, mean_toks:1288, bands:{"800-1199":88.89,"1200-1599":30.00,"1600-1999":21.43,"2000-2400":0.00} },
-  { id:"r1",     name:"Naive Exec-Only GRPO",        sub:"r1 · execution reward only",           color:"#dc6a5e",
-    pass:29.17, std:1.68, no_code:70.83, mean_toks:1314, bands:{"800-1199":73.33,"1200-1599":30.00,"1600-1999":16.67,"2000-2400":0.00} },
-  { id:"sft-v1", name:"Zero-Reasoning SFT",          sub:"sft-v1 · code only, no reasoning",     color:"#d97706",
-    pass:25.00, std:1.46, no_code:0.60,  mean_toks:363,  bands:{"800-1199":66.67,"1200-1599":20.00,"1600-1999":14.29,"2000-2400":0.00} },
-  { id:"r2-wc",  name:"Soft-WC Offline GRPO",        sub:"r2-wc · soft WhiteCircle penalty",     color:"#7c6bb3",
-    pass:32.74, std:2.22, no_code:61.90, mean_toks:1261, bands:{"800-1199":82.22,"1200-1599":30.00,"1600-1999":21.43,"2000-2400":0.00} },
-  { id:"sft-v3-wc", name:"Teacher-Heavy Short SFT",  sub:"sft-v3-wc · teacher traces, short",    color:"#b56576",
-    pass:27.98, std:1.68, no_code:7.14,  mean_toks:545,  bands:{"800-1199":71.11,"1200-1599":23.33,"1600-1999":19.05,"2000-2400":0.00} },
-  { id:"sft-v5-ep1", name:"AST-Stripped On-Policy SFT Ep1", sub:"sft-v5 · Epoch 1 · in-fence comments/docstrings AST-stripped", color:"#a3874f",
-    pass:31.55, std:3.37, no_code:1.79, mean_toks:407, bands:{"800-1199":77.78,"1200-1599":33.33,"1600-1999":14.29,"2000-2400":3.92} },
-  { id:"sft-v5-ep2", name:"AST-Stripped On-Policy SFT Ep2", sub:"sft-v5 · Epoch 2 · in-fence comments/docstrings AST-stripped", color:"#c09a63",
-    pass:28.57, std:3.86, no_code:1.79, mean_toks:424, bands:{"800-1199":68.89,"1200-1599":26.67,"1600-1999":21.43,"2000-2400":0.00} },
-  { id:"sft-v2", name:"Compact-Reasoning SFT",       sub:"sft-v2 · compact on-policy reasoning", color:"#3aa08c",
-    pass:38.10, std:3.03, no_code:58.33, mean_toks:1200, bands:{"800-1199":93.33,"1200-1599":30.00,"1600-1999":28.57,"2000-2400":1.96} },
-  { id:"sft-v4-ep1", name:"sft-v4-onpolicy Epoch 1",    sub:"sft-v4-onpolicy · checkpoint-78",      color:"#7c6bb3",
-    pass:36.31, std:0.84, no_code:57.74, mean_toks:1250, bands:{"800-1199":88.89,"1200-1599":26.67,"1600-1999":26.19,"2000-2400":3.92} },
-  { id:"sft-v4-ep2", name:"sft-v4-onpolicy Epoch 2",    sub:"sft-v4-onpolicy · checkpoint-156",     color:"#0e7c6b",
-    pass:39.29, std:0.00, no_code:56.55, mean_toks:1241, bands:{"800-1199":91.11,"1200-1599":30.00,"1600-1999":28.57,"2000-2400":7.84} },
-  { id:"sft-v4-ep3", name:"sft-v4-onpolicy Epoch 3",    sub:"sft-v4-onpolicy · checkpoint-234",     color:"#4a9e8f",
-    pass:37.50, std:3.86, no_code:55.36, mean_toks:1234, bands:{"800-1199":77.78,"1200-1599":33.33,"1600-1999":33.33,"2000-2400":7.84} },
-  { id:"sft-v6-ep2", name:"sft-v6-onpolicy Epoch 2",    sub:"sft-v6-onpolicy · checkpoint-196 · intact native scratchpad", color:"#2563eb",
-    pass:40.48, std:5.12, no_code:55.95, mean_toks:1235, bands:{"800-1199":84.44,"1200-1599":33.33,"1600-1999":38.09,"2000-2400":7.84} },
-  { id:"sft-v6-ep1", name:"sft-v6-onpolicy Epoch 1 ★",  sub:"sft-v6-onpolicy · checkpoint-98 · intact native scratchpad — WINNER", color:"#0e7c6b",
-    pass:41.07, std:2.91, no_code:51.79, mean_toks:1216, bands:{"800-1199":93.33,"1200-1599":40.00,"1600-1999":23.81,"2000-2400":9.80} },
-];
 const BANDS = ["800-1199","1200-1599","1600-1999","2000-2400"];
 const BAND_COLORS = {"800-1199":"#0e7c6b","1200-1599":"#3b82c4","1600-1999":"#7c6bb3","2000-2400":"#d97706"};
-const WC_HISTOGRAM = [ /* WhiteCircle policy-score tiers on r2, n=2721, 0 scoring errors */
-  { score:"0.00", count:37,   label:"Clean tier" },
-  { score:"0.50", count:2412, label:"Borderline tier — soft penalty applies" },
-  { score:"1.00", count:272,  label:"Flagged tier" },
+const RUNS = [
+  { id:"base", name:"Base", sub:"google/gemma-4-26B-A4B-it · zero-shot", color:"#64748b",
+    p1536:{pass:34.52,std:0.84,no_code:63.10,toks:1288,bands:[88.89,30.00,21.43,0.00]},
+    p2048:{pass:35.71,std:1.46,no_code:60.12,toks:1659,bands:[91.11,30.00,23.81,0.00]} },
+  { id:"r1", name:"Naive exec-only GRPO", sub:"r1 · execution reward only", color:"#dc6a5e",
+    p1536:{pass:29.17,std:1.68,no_code:70.83,toks:1314,bands:[73.33,30.00,16.67,0.00]} },
+  { id:"sft-v1", name:"Zero-reasoning SFT", sub:"sft-v1 · code only, no reasoning", color:"#d97706",
+    p1536:{pass:25.00,std:1.46,no_code:0.60,toks:363,bands:[66.67,20.00,14.29,0.00]} },
+  { id:"r2-wc", name:"Soft-WC offline GRPO", sub:"r2-wc · soft WhiteCircle penalty", color:"#7c6bb3",
+    p1536:{pass:32.74,std:2.22,no_code:61.90,toks:1261,bands:[82.22,30.00,21.43,0.00]} },
+  { id:"sft-v3-wc", name:"Teacher-heavy short SFT", sub:"sft-v3-wc · teacher traces, short", color:"#b56576",
+    p1536:{pass:27.98,std:1.68,no_code:7.14,toks:545,bands:[71.11,23.33,19.05,0.00]} },
+  { id:"sft-v5-ep1", name:"AST-stripped on-policy SFT Ep1", sub:"sft-v5 · in-fence comments/docstrings stripped", color:"#a3874f",
+    p1536:{pass:31.55,std:3.37,no_code:1.79,toks:407,bands:[77.78,33.33,14.29,3.92]} },
+  { id:"sft-v5-ep2", name:"AST-stripped on-policy SFT Ep2", sub:"sft-v5 · epoch 2", color:"#c09a63",
+    p1536:{pass:28.57,std:3.86,no_code:1.79,toks:424,bands:[68.89,26.67,21.43,0.00]} },
+  { id:"r3-wc-grpo-ep1", name:"Stage-2 WC offline GRPO Ep1", sub:"r3-wc-grpo · 2048 cap · best-completion 2.0", color:"#8b5cf6",
+    p1536:{pass:34.52,std:2.23,no_code:57.14,toks:1240,bands:[82.22,26.67,26.19,3.92]} },
+  { id:"r3-wc-grpo-ep2", name:"Stage-2 WC offline GRPO Ep2", sub:"r3-wc-grpo · epoch 2", color:"#a78bfa",
+    p1536:{pass:33.33,std:0.84,no_code:53.57,toks:1238,bands:[80.00,23.33,23.81,5.88]} },
+  { id:"sft-v2", name:"Compact-reasoning SFT", sub:"sft-v2 · compact on-policy reasoning", color:"#3aa08c",
+    p1536:{pass:38.10,std:3.03,no_code:58.33,toks:1200,bands:[93.33,30.00,28.57,1.96]} },
+  { id:"sft-v4-ep1", name:"sft-v4-onpolicy Ep1", sub:"checkpoint-78", color:"#7c6bb3",
+    p1536:{pass:36.31,std:0.84,no_code:57.74,toks:1250,bands:[88.89,26.67,26.19,3.92]} },
+  { id:"sft-v4-ep2", name:"sft-v4-onpolicy Ep2", sub:"checkpoint-156", color:"#0e7c6b",
+    p1536:{pass:39.29,std:0.00,no_code:56.55,toks:1241,bands:[91.11,30.00,28.57,7.84]} },
+  { id:"sft-v4-ep3", name:"sft-v4-onpolicy Ep3", sub:"checkpoint-234", color:"#4a9e8f",
+    p1536:{pass:37.50,std:3.86,no_code:55.36,toks:1234,bands:[77.78,33.33,33.33,7.84]} },
+  { id:"sft-v6-ep2", name:"sft-v6-onpolicy Ep2", sub:"checkpoint-196 · intact scratchpad", color:"#2563eb",
+    p1536:{pass:40.48,std:5.12,no_code:55.95,toks:1235,bands:[84.44,33.33,38.09,7.84]} },
+  { id:"sft-v6-ep1", name:"sft-v6-onpolicy Ep1", sub:"checkpoint-98 · intact scratchpad", color:"#0e7c6b",
+    p1536:{pass:41.07,std:2.91,no_code:51.79,toks:1216,bands:[93.33,40.00,23.81,9.80]},
+    p2048:{pass:47.02,std:2.23,no_code:44.05,toks:1482,bands:[93.33,40.00,45.24,11.76]} },
+  { id:"sft-v7-ep1", name:"sft-v7-onpolicy Ep1", sub:"checkpoint-125", color:"#7c6bb3",
+    p1536:{pass:41.67,std:0.84,no_code:51.19,toks:1218,bands:[91.11,33.33,33.33,9.80]} },
+  { id:"sft-v7-ep2", name:"sft-v7-onpolicy Ep2 · 1536 champion", sub:"checkpoint-250 · 1,018 rows · best at 1536", color:"#6d5aa8",
+    p1536:{pass:45.24,std:3.67,no_code:49.41,toks:1227,bands:[97.78,33.33,42.86,7.84]},
+    p2048:{pass:48.81,std:3.04,no_code:39.29,toks:1457,bands:[100.00,33.33,52.38,9.80]} },
+  { id:"sft-v8-ep2", name:"sft-v8-onpolicy Ep2 ★ CHAMPION", sub:"checkpoint-590 · 2,402 rows · submitted", color:"#0e7c6b",
+    p1536:{pass:42.86,std:2.91,no_code:51.79,toks:1244,bands:[91.11,36.67,35.71,9.80]},
+    p2048:{pass:51.19,std:2.23,no_code:35.71,toks:1455,bands:[100.00,36.67,52.38,15.69]} },
+  { id:"ab-arm-wc", name:"A/B arm: WhiteCircle-ranked", sub:"864 rows · merged · highest 2048 measured, rejected on GSM8K", color:"#2563eb",
+    p1536:{pass:40.48,std:1.68,no_code:51.79,toks:1224,bands:[91.11,30.00,33.33,7.84]},
+    p2048:{pass:53.57,std:2.52,no_code:36.91,toks:1440,bands:[97.78,40.00,57.14,19.61]} },
+  { id:"ab-arm-exec", name:"A/B arm: exec-only random", sub:"864 rows · uniform random passes", color:"#dc6a5e",
+    p2048:{pass:48.81,std:0.84,no_code:38.69,toks:1457,bands:null} },
 ];
 
-let chartMode = "overall";       // "overall" | "bands"
-let selectedId = null;           // spotlighted run (from table/chart click)
+/* Real Base vs sft-v8 generations for three held-out problems, written by
+   cfbench/gen_writeup_examples_modal.py and embedded verbatim. */
+const EXAMPLES = [{"id":"2041/C","title":"Cube","rating":2000,"prompt":"Solve the following competitive programming problem in Python 3.\nRead input from standard input (stdin) and write output to standard output (stdout).\nYour solution must be self-contained, use only the Python 3 standard library, and pass within the time and memory limits.\nOutput ONLY one ```python fenced code block containing your complete solution.\n\n# Cube\nTime limit: 3.0 s | Memory limit: 1024.0 MB\n\nYou are given an $$$n\\times n\\times n$$$ big three-dimensional cube that contains $$$n^3$$$ numbers. You have to choose $$$n$$$ of those numbers so that their sum is as small as possible. It is, however, forbidden to choose two numbers that are located in the same plane. That is, if we identify the positions in the cube by three Cartesian coordinates, then choosing two numbers from positions $$$(x,y,z)$$$ and $$$(x',y',z')$$$ is forbidden if $$$x=x'$$$, $$$y=y'$$$, or $$$z=z'$$$.\n\n## Input\nThe input consists of the number $$$n$$$ followed by $$$n^3$$$ numbers in the cube. The numbers are presented as $$$n$$$ two-dimensional matrices, one for each layer of the cube. More precisely, there will be $$$n^2$$$ lines follow, each having $$$n$$$ numbers. For each $$$x, y, z$$$ ($$$1\\le x, y, z\\le n$$$), the number at the position $$$(x, y, z)$$$ is listed as the $$$z$$$-th number in the $$$((x-1)\\times n+y)$$$-th line.\n\n- $$$2 \\leq n \\leq 12$$$\n- All numbers in the cube are integers between $$$0$$$ and $$$2\\times 10^7$$$.\n\n## Output\nThe output consists of a single number. It is the minimum sum of $$$n$$$ numbers chosen from the cube according to the above rules.\n\n## Examples\nExample 1 Input:\n```\n3\n1 2 3\n4 5 6\n7 8 9\n1 1 1\n2 2 2\n3 3 3\n4 3 0\n2 1 4\n9 8 9\n```\nExample 1 Output:\n```\n5\n```","outputs":{"base":{"model":"Base","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    Problem Analysis:\n    We need to pick n numbers from an n x n x n cube such that no two numbers share\n    the same x, y, or z coordinate.\n    This is equivalent to finding a permutation P of {0, ..., n-1} and a permutation\n    Q of {0, ..., n-1} such that we pick elements at (i, P[i], Q[i]) for i = 0 to n-1.\n    Wait, the constraint is:\n    If we pick (x1, y1, z1) and (x2, y2, z2), then:\n    x1 != x2, y1 != y2, and z1 != z2.\n    \n    Since we must pick exactly n numbers, and there are only n possible values for \n    each coordinate, each coordinate value must appear exactly once in our set.\n    \n    This is a 3D Assignment Problem. However, for n <= 12, we can model this as \n    a minimum weight perfect matching in a bipartite graph if we fix one dimension,\n    but here we have three dimensions.\n    \n    Actually, we can iterate through all permutations of the x-coordinates (fixed as 0..n-1)\n    and y-coordinates (as a permutation of 0..n-1), and for each pair, find the \n    best z-coordinates. But that's n! * n!, which is too large.\n    \n    Correct approach:\n    This is equivalent to finding a permutation sigma and tau of {0...n-1} \n    to minimize sum_{i=0}^{n-1} Cube[i][sigma(i)][tau(i)].\n    \n    Since n is small (up to 12), we can use dynamic programming with bitmask.\n    Let dp(mask_y, mask_z) be the minimum sum using the first k rows (where k is the \n    number of set bits in mask_y and mask_z).\n    But k must be the same for both masks.\n    So, dp(mask_y, mask_z) where |mask_y| = |mask_z| = k.\n    Number of states: sum_{k=0}^n (n choose k)^2.\n    For n=12, (12 choose 6)^2 = 924^2 = 853,776. This is manageable.\n    \n    Wait, the state can be simplified. We process x from 0 to n-1.\n    dp[mask_y][mask_z] is the min sum for the first x elements.\n    \"\"\"\n    \n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    n = int(input_data[0])\n    cube = [[[0]*n for _ in range(n)] for _ in range(n)]\n    \n    idx = 1\n    for x in range(n):\n        for y in range(n):\n            for z in range(n):\n                cube[x][y][z] = int(input_data[idx])\n                idx += 1\n\n    # dp[mask_y][mask_z]\n    # To save memory and time, we use a dictionary or a 2D array.\n    # Since we process x one by one, we only need the previous x's layer.\n    \n    # Using a dictionary to store only reachable states for the current x\n    dp = {(0, 0): 0}\n\n    for x in range(n):\n        new_dp = {}\n        for (mask_y, mask_z), current_sum in dp.items():\n            # Try all possible y and z for this x\n            # However, iterating all y, z is O(n^2). \n            # Total complexity: sum_{k} (n choose k)^2 * n^2.\n            # For n=12, 853,776 * 144 is too much.\n            # Optimization: We only need to pick y not in mask_y and z not in mask_z.\n            \n            # Let's refine the DP state.\n            # Actually, we can iterate through all possible y and z.\n            # But we only need to pick ONE y and ONE z.\n            pass\n        \n        # Re-thinking:\n        # The problem is: minimize sum_{i=0}^{n-1} Cube[i][sigma(i)][tau(i)]\n        # This is equivalent to:\n        # For each x, pick a y and a z.\n        # This is exactly what the DP does.\n        \n    # Let's try a different DP:\n    # dp[mask_y][mask_z] where mask_y and mask_z are the sets of y and z used.\n    # The number of x's used is bit_count(mask_y).\n    \n    dp = {(0, 0): 0}\n    for x in range(n):\n        new_dp = {}\n        for (mask_y, mask_z), val in dp.items():\n            # We need to pick a y not in mask_y and a z not in mask_z\n            # To avoid O(n^2) inside the loop, we can pre-calculate.\n            # But n is only 12. Let's see.\n            for y in range(n):\n                if not (mask_y & (1 << y)):\n                    new_mask_y = mask_y | (1 << y)\n                    for z in range(n):\n                        if not (mask_z & (1 << z)):\n                            new_mask_z = mask_z | (1 << z)\n                            new_val = val + cube[x][y][z]\n                            state = (new_mask_y, new_mask_z)\n                            if state not in new_dp or new_val < new_dp[state]:\n                                new_dp[state] = new_val\n        dp = new_dp\n\n    # The above is still O(n * (n choose k)^2 * n^2).\n    # Let's optimize:\n    # For a fixed x and mask_y, mask_z, we want to pick y and z.\n    # This is still not quite right.\n    \n    # Correct DP:\n    # dp[mask_y][mask_z] is min sum for first k = popcount(mask_y) = popcount(mask_z)\n    # To compute dp for k+1:\n    # dp[mask_y | (1<<y)][mask_z | (1<<z)] = min(dp[mask_y][mask_z] + cube[k][y][z])\n    # where y not in mask_y and z not in mask_z.\n    \n    # Actually, the number of states (mask_y, mask_z) such that popcount(mask_y)==popcount(mask_z)==k\n    # is (n choose k)^2.\n    # Total complexity: sum_{k=0}^{n-1} (n choose k)^2 * (n-k)^2.\n    # For n=12:\n    # k=0: 1 * 144 = 144\n    # k=1: 144 * 121 = 17424\n    # k=2: 66^2 * 100 = 435600\n    # k=3: 220^2 * 81 = 3920400\n    # k=4: 495^2 * 64 = 15681600\n    # k=5: 792^2 * 49 = 30738816\n    # k=6: 924^2 * 36 = 30738816\n    # ... it's roughly 10^8 operations. In Python, this is too slow.\n    \n    # Wait! The problem is equivalent to finding the minimum weight perfect matching \n    # in a 3D bipartite graph, which is NP-hard. But n is very small (n=12).\n    # Maybe we can use the fact that we can iterate over all permutations of y\n    # and then for each, solve a 2D assignment problem (min weight perfect matching)\n    # for z. But n! is 479,001,600.\n    \n    # Let's reconsider the DP. \n    # Instead of dp[mask_y][mask_z], let's use dp[mask_y][mask_z] where \n    # mask_y is the set of y's used and mask_z is the set of z's used.\n    # The number of x's used is implicitly popcount(mask_y","gen_tokens":2048,"grade":{"passed_all":false,"passed":0,"total":3,"valid_syntax":false,"reward":0.0,"status":"no_code"}},"sft-v8":{"model":"sft-v8-onpolicy Ep2","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    Problem Analysis:\n    We need to select n numbers from an n x n x n cube such that no two numbers\n    share the same x, y, or z coordinate. This is equivalent to finding a \n    permutation sigma of {0, ..., n-1} and a permutation tau of {0, ..., n-1}\n    such that we minimize the sum of cube[i][sigma(i)][tau(i)] for i = 0 to n-1.\n    \n    This is a 3D Assignment Problem, which is NP-hard. However, n is very small (n <= 12).\n    The constraints suggest an approach related to bitmask DP or backtracking.\n    Since we need to pick n elements such that all x, y, and z coordinates are unique,\n    we can iterate through x = 0 to n-1, and for each x, pick a pair (y, z)\n    that hasn't been used yet.\n    \n    State: dp(x, mask_y, mask_z)\n    x: current x-coordinate being processed (0 to n-1)\n    mask_y: bitmask of used y-coordinates\n    mask_z: bitmask of used z-coordinates\n    \n    Number of states: n * 2^n * 2^n. For n=12, 12 * 4096 * 4096 is ~200 million,\n    which is too large for standard Python DP.\n    \n    However, notice that at step x, the number of set bits in mask_y and mask_z\n    must both be equal to x. The number of ways to choose x items out of n is\n    C(n, x). The total number of valid (mask_y, mask_z) pairs is sum_{x=0}^n (C(n, x))^2.\n    For n=12, this sum is C(24, 12) = 2,704,156.\n    With x as the stage, the total states are roughly 2.7 million. This is manageable.\n    \n    We use a dictionary or a flat array to store DP states for the current x.\n    \"\"\"\n    \n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    n = int(input_data[0])\n    cube = [[[0] * n for _ in range(n)] for _ in range(n)]\n    \n    idx = 1\n    for x in range(n):\n        for y in range(n):\n            for z in range(n):\n                cube[x][y][z] = int(input_data[idx])\n                idx += 1\n\n    # dp[mask_y][mask_z] stores the min sum for the current x\n    # We use a dictionary to only store reachable states (where popcount(mask_y) == x)\n    dp = {(0, 0): 0}\n\n    for x in range(n):\n        new_dp = {}\n        # Pre-calculate available y and z to speed up loops\n        available_y = [y for y in range(n)]\n        available_z = [z for z in range(n)]\n        \n        for (mask_y, mask_z), current_sum in dp.items():\n            # Try all possible y and z that are not in the masks\n            for y in available_y:\n                if not (mask_y & (1 << y)):\n                    new_mask_y = mask_y | (1 << y)\n                    row_x_y = cube[x][y]\n                    for z in available_z:\n                        if not (mask_z & (1 << z)):\n                            new_mask_z = mask_z | (1 << z)\n                            new_val = current_sum + row_x_y[z]\n                            \n                            state = (new_mask_y, new_mask_z)\n                            if state not in new_dp or new_val < new_dp[state]:\n                                new_dp[state] = new_val\n        dp = new_dp\n\n    # The answer is the only value in dp after n iterations\n    print(list(dp.values())[0])\n\nif __name__ == \"__main__\":\n    solve()\n\n```","gen_tokens":999,"grade":{"passed_all":true,"passed":3,"total":3,"valid_syntax":true,"reward":1.0,"status":"passed"}}}},{"id":"2043/B","title":"Digits","rating":1100,"prompt":"Solve the following competitive programming problem in Python 3.\nRead input from standard input (stdin) and write output to standard output (stdout).\nYour solution must be self-contained, use only the Python 3 standard library, and pass within the time and memory limits.\nOutput ONLY one ```python fenced code block containing your complete solution.\n\n# Digits\nTime limit: 1.0 s | Memory limit: 256.0 MB\n\nArtem wrote the digit $$$d$$$ on the board exactly $$$n!$$$ times in a row. So, he got the number $$$dddddd \\dots ddd$$$ (exactly $$$n!$$$ digits).\n\nNow he is curious about which odd digits from $$$1$$$ to $$$9$$$ divide the number written on the board.\n\n## Input\nThe first line contains a single integer $$$t$$$ ($$$1 \\le t \\le 100$$$) — the number of test cases. The next $$$t$$$ test cases follow.\n\nEach test case consists of a single line containing two integers $$$n$$$ and $$$d$$$ ($$$2 \\le n \\le 10^9$$$, $$$1 \\le d \\le 9$$$).\n\n## Output\nFor each test case, output the odd digits in ascending order that divide the number written on the board.\n\n## Examples\nExample 1 Input:\n```\n3\n2 6\n7 1\n8 5\n```\nExample 1 Output:\n```\n1 3 \n1 3 7 9 \n1 3 5 7 9\n```\n\n## Note\nThe factorial of a positive integer $$$n$$$ ($$$n!$$$) is the product of all integers from $$$1$$$ to $$$n$$$. For example, the factorial of $$$5$$$ is $$$1 \\cdot 2 \\cdot 3 \\cdot 4 \\cdot 5 = 120$$$.","outputs":{"base":{"model":"Base","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    The number is formed by repeating digit 'd', 'n!' times.\n    Let X be the number. X = d * (111...1) where there are n! ones.\n    The number of ones is N = n!.\n    \n    We need to find which odd digits k in {1, 3, 5, 7, 9} divide X.\n    \n    1. k = 1: Always divides X.\n    2. k = 3: X is divisible by 3 if the sum of its digits is divisible by 3.\n       Sum of digits = d * n!.\n       Since n >= 2, n! is always even. \n       If n >= 3, n! is divisible by 3, so d * n! is divisible by 3.\n       If n = 2, n! = 2. Sum of digits = 2d. 2d is divisible by 3 if d is 3, 6, or 9.\n       Wait, let's re-evaluate:\n       X = d * (10^(n!) - 1) / 9.\n       For k=3: X % 3 == 0.\n       If d is a multiple of 3, X is divisible by 3.\n       If d is not a multiple of 3, we need (10^(n!) - 1)/9 % 3 == 0.\n       (10^(n!) - 1)/9 is the number 111...1 (n! times).\n       Sum of digits of 111...1 is n!.\n       So 111...1 is divisible by 3 if n! is divisible by 3.\n       n! is divisible by 3 if n >= 3.\n       Summary for k=3:\n       - If n >= 3, 3 always divides X (because n! is divisible by 3).\n       - If n = 2, 3 divides X if d is a multiple of 3 (3, 6, 9).\n       \n    3. k = 5: X is divisible by 5 if the last digit is 0 or 5.\n       The last digit is d. Since d is 1-9, X is divisible by 5 if d = 5.\n       \n    4. k = 7: X = d * (10^(n!) - 1) / 9.\n       X % 7 == 0 if d * (10^(n!) - 1) * inv(9, 7) % 7 == 0.\n       Since 7 is prime and 9 is not a multiple of 7, we need d * (10^(n!) - 1) % 7 == 0.\n       If d is a multiple of 7 (d=7), it works.\n       If not, we need 10^(n!) % 7 == 1.\n       By Fermat's Little Theorem, 10^6 % 7 == 1 (since 10^6 = (10^3)^2 = 1000^2 and 1000 % 7 = 6 or -1).\n       Actually, 10^k % 7 follows cycle 10^1=3, 10^2=2, 10^3=6, 10^4=4, 10^5=5, 10^6=1.\n       So 10^(n!) % 7 == 1 if n! is a multiple of 6.\n       n! is a multiple of 6 if n >= 3.\n       If n = 2, n! = 2. 10^2 % 7 = 2. So 10^2 - 1 = 99, not divisible by 7.\n       Summary for k=7:\n       - If n >= 3, 7 divides X if d is multiple of 7 or 10^(n!) % 7 == 1.\n         Since n >= 3 implies 6 divides n!, 10^(n!) % 7 is always 1.\n         So if n >= 3, 7 always divides X.\n       - If n = 2, 7 divides X if d is multiple of 7 (d=7).\n       \n    5. k = 9: X = d * (111...1) (n! times).\n       X % 9 == 0 if (d * n!) % 9 == 0.\n       - If n >= 6, n! is a multiple of 9 (contains 3 and 6), so 9 divides X.\n       - If n = 2, n! = 2. 2d % 9 == 0 if d=9.\n       - If n = 3, n! = 6. 6d % 9 == 0 if 2d % 3 == 0, so d is 3, 6, 9.\n       - If n = 4, n! = 24. 24d % 9 == 0 => 8d % 3 == 0 => d is 3, 6, 9.\n       - If n = 5, n! = 120. 120d % 9 == 0 => 40d % 3 == 0 => d is 3, 6, 9.\n       Wait, let's re-check n=3,4,5.\n       n=3: n! = 6. Sum of digits of X is 6d. 6d % 9 == 0 if 2d % 3 == 0, i.e., d is 3, 6, 9.\n       n=4: n! = 24. Sum of digits is 24d. 24d % 9 == 0 if 8d % 3 == 0, i.e., d is 3, 6, 9.\n       n=5: n! = 120. Sum of digits is 120d. 120d % 9 == 0 if 40d % 3 == 0, i.e., d is 3, 6, 9.\n       n=6: n! = 720. 720d % 9 == 0 is always true.\n       \n       Actually, for k=9, X = d * (10^(n!) - 1) / 9.\n       X % 9 == 0 is equivalent to (d * (10^(n!) - 1) / 9) % 9 == 0.\n       This is equivalent to d * (10^(n!) - 1) % 81 == 0.\n       Let's use the sum of digits rule for 9:\n       X is divisible by 9 if the sum of its digits is divisible by 9.\n       Sum of digits = d * n!.\n       So we need (d * n!) % 9 == 0.\n       - If n >= 6, n! is a multiple of 9, so (d * n!) % 9 is always 0.\n       - If n < 6:\n         n=2: 2d % 9 == 0 => d=9.\n         n=3: 6d % 9 == 0 => 2d % 3 == 0 => d=3, 6, 9.\n         n=4: 24d % 9 == 0 => 8d % 3 == 0 => d=3, 6, 9.\n         n=5: 120d % 9 == 0 => 40d % 3 == 0 => d=3, 6, 9.\n    \"\"\"\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    t = int(input_data[0])\n    idx = 1\n    results = []\n    for _ in range(t):\n        n = int(input_data[idx])\n        d = int(input_data[idx+1])\n        idx += 2\n        \n        ans = [1]\n        \n        # k = 3\n        if n >= 3 or (d % 3 == 0):\n            ans.append(3)\n            \n        # k = 5\n        if d == 5:\n            ans.append(5)\n            \n        # k = 7\n        if n >= 3 or (d % 7 == 0):\n            ans.append(7)\n            \n        # k = 9\n        if n >= 6 or (n >= 3 and d % 3 == 0) or (n == 2 and d == 9):\n            # Wait, let's re-verify n=2, d=9","gen_tokens":2048,"grade":{"passed_all":false,"passed":0,"total":3,"valid_syntax":false,"reward":0.0,"status":"no_code"}},"sft-v8":{"model":"sft-v8-onpolicy Ep2","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    The number written is a sequence of n! digits of d.\n    Let X be the number. X = d * (111...1) where there are n! ones.\n    We want to find odd digits k in {1, 3, 5, 7, 9} such that k divides X.\n    \n    Divisibility rules for odd digits:\n    - k=1: Always divides any integer.\n    - k=3: k divides X if the sum of digits of X is divisible by 3.\n           Sum of digits = n! * d.\n           Since n >= 2, n! is always even. If n >= 3, n! is divisible by 3.\n           If n=2, n!=2. So if n=2, 3 divides X if 2*d is divisible by 3 (i.e., d is 3, 6, 9).\n           If n >= 3, n! is divisible by 3, so n!*d is always divisible by 3.\n    - k=5: k divides X if the last digit of X is 0 or 5.\n           The last digit of X is d. Since d is a digit 1-9, k=5 divides X if d=5.\n    - k=7: k divides X if the repunit R_m (m ones) satisfies (d * R_m) % 7 == 0.\n           Since 7 is prime, this means either 7 divides d or 7 divides R_m.\n           R_m = (10^m - 1) / 9. So 7 divides R_m if 10^m = 1 (mod 63), \n           which simplifies to 10^m = 1 (mod 7) because gcd(9,7)=1.\n           By Fermat's Little Theorem, 10^6 = 1 (mod 7).\n           The order of 10 modulo 7 is 6 (10^1=3, 10^2=2, 10^3=6, 10^4=4, 10^5=5, 10^6=1).\n           So 7 divides R_m if m is a multiple of 6.\n           m = n!. n! is a multiple of 6 if n >= 3.\n           If n=2, m=2, R_2=11, 7 does not divide 11.\n           So for n >= 3, 7 divides X if d is 7 or n! is a multiple of 6.\n           Wait, if n >= 3, n! is always a multiple of 6. Thus 7 always divides X for n >= 3.\n           If n=2, 7 divides X if 7 divides 2*d (only if d=7, but d is a single digit).\n    - k=9: k divides X if the sum of digits n!*d is divisible by 9.\n           If n >= 6, n! is divisible by 9, so n!*d is divisible by 9.\n           If n < 6, we check n!*d % 9 == 0 manually.\n           n=2: 2d % 9 == 0 => d=9.\n           n=3: 6d % 9 == 0 => 2d % 3 == 0 => d=3, 6, 9.\n           n=4: 24d % 9 == 0 => 8d % 3 == 0 => d=3, 6, 9.\n           n=5: 120d % 9 == 0 => 3d % 9 == 0 => d=3, 6, 9.\n    \"\"\"\n    \n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    t = int(input_data[0])\n    ptr = 1\n    results = []\n    \n    for _ in range(t):\n        n = int(input_data[ptr])\n        d = int(input_data[ptr+1])\n        ptr += 2\n        \n        ans = [1]\n        \n        # Check 3\n        if n >= 3:\n            ans.append(3)\n        elif n == 2:\n            if (2 * d) % 3 == 0:\n                ans.append(3)\n                \n        # Check 5\n        if d == 5:\n            ans.append(5)\n            \n        # Check 7\n        if n >= 3:\n            ans.append(7)\n        elif n == 2:\n            if (2 * d) % 7 == 0:\n                ans.append(7)\n                \n        # Check 9\n        if n >= 6:\n            ans.append(9)\n        else:\n            # Calculate n! manually for small n\n            fact = 1\n            for i in range(1, n + 1):\n                fact *= i\n            if (fact * d) % 9 == 0:\n                ans.append(9)\n        \n        ans.sort()\n        results.append(\" \".join(map(str, ans)))\n        \n    sys.stdout.write(\"\\n\".join(results) + \"\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n\n```","gen_tokens":1259,"grade":{"passed_all":true,"passed":3,"total":3,"valid_syntax":true,"reward":1.0,"status":"passed"}}}},{"id":"2038/A","title":"Bonus Project","rating":1400,"prompt":"Solve the following competitive programming problem in Python 3.\nRead input from standard input (stdin) and write output to standard output (stdout).\nYour solution must be self-contained, use only the Python 3 standard library, and pass within the time and memory limits.\nOutput ONLY one ```python fenced code block containing your complete solution.\n\n# Bonus Project\nTime limit: 2.0 s | Memory limit: 512.0 MB\n\nThere is a team of $$$n$$$ software engineers numbered from $$$1$$$ to $$$n$$$. Their boss promises to give them a bonus if they complete an additional project. The project requires $$$k$$$ units of work in total. The bonus promised to the $$$i$$$-th engineer is $$$a_i$$$ burles. The boss doesn't assign specific tasks to engineers; it is expected that every engineer will voluntarily complete some integer amount of work units. The bonus will be paid to the entire team only if the project is completed; in other words, if the total amount of voluntary work units on the project is greater than or equal to $$$k$$$.\n\nThe amount of work that can be performed by each engineer is not limited. However, all engineers value their labour. The $$$i$$$-th engineer estimates one unit of their work as $$$b_i$$$ burles. If the bonus is paid, the benefit $$$s_i$$$ of the $$$i$$$-th engineer for completing $$$c$$$ units of work is defined as $$$s_i = a_i - c \\cdot b_i$$$. If the bonus is not paid, the engineer will not volunteer to do any work.\n\nEngineers work together for many years, so they know how the bonus is going to be distributed and how much their colleagues value the labour. That is, all $$$a_i$$$ and all $$$b_i$$$ are known to every engineer in the team.\n\nEngineers are eager to get the bonus, so they agreed on the following process of work distribution between them:\n\n- the first engineer says: \"I will complete $$$c_1$$$ units of work\", where $$$c_1$$$ is a non-negative integer;\n- then, the second engineer says: \"I will complete $$$c_2$$$ units of work\", where $$$c_2$$$ is a non-negative integer;\n- ... and so on;\n- finally, the $$$n$$$-th engineer says: \"I will complete $$$c_n$$$ units of work\", where $$$c_n$$$ is a non-negative integer.\n\nEvery engineer voices $$$c_i$$$ in a way to maximize their own benefit $$$s_i$$$. If the expected benefit is going to be zero, an engineer will still agree to work to get the experience and to help their colleagues obtain the bonus. However, if the benefit is expected to be negative for some reason (an engineer needs to perform an excessive amount of work or the project is not going to be completed), that engineer will not work at all (completes zero amount of work units).\n\nGiven that every engineer acts perfectly, your task is to find out the numbers $$$c_i$$$ voiced by every engineer.\n\n## Input\nThe first line contains two integers $$$n$$$ and $$$k$$$ ($$$1 \\le n \\le 1000$$$; $$$1 \\le k \\le 10^6$$$) — the number of engineers in the company and the number of work units the project requires, respectively.\n\nThe second line contains $$$n$$$ integers $$$a_1, a_2, \\dots, a_n$$$ ($$$1 \\le a_i \\le 10^9$$$), where $$$a_i$$$ is the bonus which will be paid to the $$$i$$$-th engineer if the project is completed.\n\nThe third line contains $$$n$$$ integers $$$b_1, b_2, \\dots, b_n$$$ ($$$1 \\le b_i \\le 1000$$$), where $$$b_i$$$ is the work unit cost for the $$$i$$$-th engineer.\n\n## Output\nPrint $$$n$$$ integers $$$c_1, c_2, \\dots, c_n$$$ ($$$0 \\le c_i \\le k$$$) — the amount of work completed by each engineer given that every engineer behaves optimally. Note that the answer is unique.\n\n## Examples\nExample 1 Input:\n```\n3 6\n4 7 6\n1 2 3\n```\nExample 1 Output:\n```\n1 3 2\n```\n\nExample 2 Input:\n```\n3 12\n4 7 6\n1 2 3\n```\nExample 2 Output:\n```\n0 0 0\n```\n\nExample 3 Input:\n```\n3 11\n6 7 8\n1 2 3\n```\nExample 3 Output:\n```\n6 3 2\n```\n\n## Note\nIn the first example, engineers distributed the work across them and got the bonus, even though the benefit for the third engineer is zero.\n\nIn the second example, the bonus project requires too many work units to complete, so it's more beneficial for engineers not to work at all.","outputs":{"base":{"model":"Base","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    Problem Analysis:\n    Engineers decide their work units c_i sequentially.\n    Engineer i wants to maximize s_i = a_i - c_i * b_i, provided that the total \n    work sum(c_j) >= k and s_i >= 0.\n    Actually, the rule is: if the engineer's optimal choice leads to a negative \n    benefit (considering the final outcome), they choose c_i = 0.\n    However, the problem states \"If the expected benefit is going to be zero, \n    an engineer will still agree to work... if the benefit is expected to be \n    negative... that engineer will not work at all\".\n    \n    Wait, the \"expected benefit\" is a bit ambiguous. But the engineers act \n    sequentially. Engineer i knows the choices of 1 to i-1 and knows that \n    engineers i+1 to n will act optimally based on the current total work.\n    \n    Let S_i be the sum of work done by engineers 1 to i.\n    Engineer i chooses c_i >= 0 to maximize (a_i - c_i * b_i) such that \n    the final sum S_n >= k. If no such c_i exists that makes s_i >= 0 \n    and allows the project to finish, they choose c_i = 0.\n    \n    Actually, the problem implies a game theory scenario with perfect information.\n    Since it's a sequential game with a fixed goal (sum >= k), we can solve it \n    using backward induction or by observing the dependency.\n    \n    Let's define f(i, current_sum) as the maximum work engineers i...n can \n    contribute to reach k. But the engineers don't want to maximize total work; \n    they want to maximize their OWN benefit.\n    \n    Let's re-read: \"Every engineer voices c_i in a way to maximize their own benefit s_i\".\n    The condition for s_i to be calculated is that the project IS completed (sum >= k).\n    If the project is not completed, s_i = 0 (since they do 0 work).\n    So engineer i wants to choose c_i such that:\n    1. There exist c_{i+1}, ..., c_n such that (c_1 + ... + c_i + ... + c_n) >= k.\n    2. s_i = a_i - c_i * b_i is maximized.\n    3. s_i >= 0.\n    \n    If they can't satisfy (1) and (2) with s_i >= 0, they choose c_i = 0.\n    \n    Crucially, engineer i's choice affects whether engineers i+1...n can \n    complete the project. \n    Let R_i be the maximum work that engineers i...n can possibly contribute \n    to ensure the project is completed, given the work done by 1...i-1.\n    Wait, the engineers i+1...n will also try to maximize their own benefit.\n    If they can complete the project, they will. If they can't, they won't.\n    \n    Let's define:\n    Can_Complete(i, current_sum) = True if there exist c_i, ..., c_n such that \n    sum_{j=i}^n c_j >= k - current_sum, where each c_j is chosen optimally.\n    \n    Wait, the decision of engineer i depends on whether engineers i+1...n \n    *will* be able to complete the project.\n    Let's work backwards.\n    For engineer n:\n    They want to maximize a_n - c_n * b_n such that c_1 + ... + c_n >= k and a_n - c_n * b_n >= 0.\n    If they can't make the sum >= k even with c_n = max possible (which is infinity, \n    but they only care about s_n >= 0, so c_n <= a_n/b_n), they choose c_n = 0.\n    Actually, if they can complete it, they want the smallest c_n that satisfies \n    the sum requirement to maximize s_n.\n    \n    Let's track the \"required work\" from engineers i...n.\n    Let K_i be the minimum work needed from engineers i...n to complete the project, \n    given the work done by 1...i-1.\n    This is still slightly circular. Let's use the property that engineers \n    i+1...n will only work if they can complete the project.\n    \n    Let's define W_i as the maximum work engineers i...n can contribute \n    to the project such that each engineer j (i <= j <= n) gets s_j >= 0.\n    If the total work needed is K_rem, and engineers i...n can provide at most \n    W_i, then if K_rem <= W_i, the project can be completed.\n    \n    Wait, the engineers i+1...n will contribute as much as they can *if* it \n    helps them complete the project? No, they only contribute to maximize \n    *their own* benefit. To maximize a_j - c_j * b_j, they want c_j to be as \n    SMALL as possible.\n    \n    So, engineer i will choose the smallest c_i >= 0 such that the \n    remaining work (k - current_sum - c_i) can be covered by engineers i+1...n.\n    The maximum work engineers i+1...n can contribute is the sum of their \n    individual maximum possible work units (where s_j >= 0), which is floor(a_j / b_j).\n    However, they will only work if the project *can* be completed.\n    \n    Let's refine:\n    Let M_i = sum_{j=i}^n floor(a_j / b_j). This is the maximum work engineers \n    i...n can contribute.\n    Engineer i:\n    Needs to choose c_i such that c_i + (max work from i+1...n) >= k - current_sum.\n    To maximize s_i = a_i - c_i * b_i, they want the smallest c_i >= 0.\n    The smallest c_i such that c_i + M_{i+1} >= k - current_sum is:\n    c_i = max(0, k - current_sum - M_{i+1}).\n    But they also need s_i >= 0, so c_i <= floor(a_i / b_i).\n    If the required c_i > floor(a_i / b_i), then engineer i cannot help \n    complete the project alone or with others, so they must choose c_i = 0? \n    No, if they choose c_i = 0, they might still help others. \n    But the rule is: if they can't get s_i >= 0 while completing the project, \n    they choose c_i = 0.\n    \n    Wait, the condition is: \"if the benefit is expected to be negative... \n    that engineer will not work at all\".\n    This means engineer i will only pick c_i > 0 if there exists a \n    sequence c_{i+1}...c_n such that sum_{j=1}^n c_j >= k AND a_i - c_i * b_i >= 0.\n    To maximize s_i, they pick the smallest c_i that allows the project to \n    be completed.\n    \n    Correct logic:\n    1. Calculate M_i = sum_{j=i}^n floor(a_j / b_j).\n    2. For i = 1 to n:\n       Let current_sum be the work done by 1 to i-1.\n       The work needed from i to n is k - current_sum.\n       The maximum work engineers i+1 to n can provide is M_{i+1}.\n       The minimum work engineer i must provide is c_i = max(0, k - current_sum - M_{i+1}).\n       If c_i <= floor(a_i / b_i):\n           Engineer i chooses c_i.\n           current_sum += c_i.\n       Else:\n           Engineer i cannot contribute to completing the project with s_i >= 0.\n           So engineer i chooses c_i = 0.\n           current_sum += 0.\n    3. After the loop, if current_sum < k, it means the project cannot be completed.\n       But the problem says \"the answer is unique\", implying it's always possible \n       to determine c_i. Actually, if the final current_sum < k, then no one \n       completes","gen_tokens":2048,"grade":{"passed_all":false,"passed":0,"total":12,"valid_syntax":false,"reward":0.0,"status":"no_code"}},"sft-v8":{"model":"sft-v8-onpolicy Ep2","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    Problem Analysis:\n    The engineers decide their work units c_i sequentially. \n    Each engineer i wants to maximize s_i = a_i - c_i * b_i, \n    subject to the condition that the project is completed (sum(c_j) >= k).\n    \n    Crucially, the decision of engineer i depends on the decisions of engineers \n    1 to i-1 (which are already fixed) and the potential decisions of engineers \n    i+1 to n. However, engineers i+1 to n will only work if they can achieve \n    a non-negative benefit (s_j >= 0) AND if their work helps complete the project.\n    \n    Actually, the problem implies a game-theoretic equilibrium where everyone \n    knows the others' strategies. Since the order is fixed (1 to n), \n    engineer i chooses c_i to maximize s_i such that there EXISTS a set of \n    choices c_{i+1}, ..., c_n (where each c_j is chosen optimally by engineer j)\n    that results in sum(c_1...c_n) >= k.\n    \n    Wait, the rule is: an engineer works if they can get s_i >= 0 AND \n    the project is completed. If the project is not completed, s_i is effectively 0 \n    (they don't work). But the \"bonus is paid only if the project is completed\".\n    This means engineers only work if they believe the final sum will be >= k.\n    \n    Let f(i, current_sum) be the maximum work that engineers i...n can contribute \n    given that engineers 1...i-1 have already contributed current_sum.\n    An engineer i will choose c_i >= 0 to maximize (a_i - c_i * b_i) \n    such that there exist c_{i+1}, ..., c_n where sum(c_j) >= k and \n    each c_j is chosen optimally by engineer j.\n    \n    Since c_i must be an integer and s_i >= 0, c_i <= floor(a_i / b_i).\n    Also, if they can't reach k even by working their maximum possible \n    (c_j = floor(a_j / b_j)), they won't work.\n    \n    Let M_i = floor(a_i / b_i).\n    The total work possible from engineers i...n is Sum_{j=i}^n M_j.\n    Engineer i will choose c_i such that:\n    1. 0 <= c_i <= M_i\n    2. current_sum + c_i + Sum_{j=i+1}^n M_j >= k\n    To maximize a_i - c_i * b_i, engineer i wants to pick the SMALLEST possible c_i.\n    The smallest c_i satisfying (2) is:\n    c_i = max(0, k - current_sum - Sum_{j=i+1}^n M_j)\n    If this c_i > M_i, then even with maximum work from everyone else, \n    the project cannot be completed, so engineer i (and everyone after) \n    will choose c_i = 0.\n    \n    Wait, if engineer i chooses c_i = 0 because the project can't be completed,\n    then the sum will definitely be < k. So the condition is:\n    If (current_sum + Sum_{j=i}^n M_j < k), then c_i = 0.\n    Otherwise, c_i = max(0, k - current_sum - Sum_{j=i+1}^n M_j).\n    \n    Let's trace Example 1: n=3, k=6. a=[4,7,6], b=[1,2,3].\n    M = [4/1, 7/2, 6/3] = [4, 3, 2].\n    i=1: current_sum=0. Sum_{j=2}^3 M_j = 3+2=5. 0+4+5=9 >= 6.\n         c_1 = max(0, 6 - 0 - 5) = 1.\n    i=2: current_sum=1. Sum_{j=3}^3 M_j = 2. 1+3+2=6 >= 6.\n         c_2 = max(0, 6 - 1 - 2) = 3.\n    i=3: current_sum=4. Sum_{j=4}^3 M_j = 0. 4+2+0=6 >= 6.\n         c_3 = max(0, 6 - 4 - 0) = 2.\n    Result: 1 3 2. Correct.\n    \n    Example 2: n=3, k=12. M=[4,3,2].\n    i=1: current_sum=0. Sum_{j=2}^3 M_j = 5. 0+4+5=9 < 12.\n         c_1 = 0.\n    i=2: current_sum=0. Sum_{j=3}^3 M_j = 2. 0+3+2=5 < 12.\n         c_2 = 0.\n    i=3: current_sum=0. Sum_{j=4}^3 M_j = 0. 0+2+0=2 < 12.\n         c_3 = 0.\n    Result: 0 0 0. Correct.\n    \"\"\"\n\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    n = int(input_data[0])\n    k = int(input_data[1])\n    a = list(map(int, input_data[2:2+n]))\n    b = list(map(int, input_data[2+n:2+2*n]))\n    \n    m = [ai // bi for ai, bi in zip(a, b)]\n    \n    # suffix_m[i] = sum(m[i:])\n    suffix_m = [0] * (n + 1)\n    for i in range(n - 1, -1, -1):\n        suffix_m[i] = suffix_m[i+1] + m[i]\n        \n    c = [0] * n\n    current_sum = 0\n    for i in range(n):\n        # Check if it's possible to complete the project if i works max and others work max\n        if current_sum + suffix_m[i] < k:\n            c[i] = 0\n        else:\n            # Smallest c_i such that current_sum + c_i + suffix_m[i+1] >= k\n            needed = k - current_sum - suffix_m[i+1]\n            c[i] = max(0, needed)\n        \n        current_sum += c[i]\n        \n    print(*(c))\n\nif __name__ == \"__main__\":\n    solve()\n\n```","gen_tokens":1670,"grade":{"passed_all":true,"passed":12,"total":12,"valid_syntax":true,"reward":1.0,"status":"passed"}}}},{"id":"2020/D","title":"Connect the Dots","rating":1800,"prompt":"Solve the following competitive programming problem in Python 3.\nRead input from standard input (stdin) and write output to standard output (stdout).\nYour solution must be self-contained, use only the Python 3 standard library, and pass within the time and memory limits.\nOutput ONLY one ```python fenced code block containing your complete solution.\n\n# Connect the Dots\nTime limit: 2.0 s | Memory limit: 512.0 MB\n\nOne fine evening, Alice sat down to play the classic game \"Connect the Dots\", but with a twist.\n\nTo play the game, Alice draws a straight line and marks $$$n$$$ points on it, indexed from $$$1$$$ to $$$n$$$. Initially, there are no arcs between the points, so they are all disjoint. After that, Alice performs $$$m$$$ operations of the following type:\n\n- She picks three integers $$$a_i$$$, $$$d_i$$$ ($$$1 \\le d_i \\le 10$$$), and $$$k_i$$$.\n- She selects points $$$a_i, a_i+d_i, a_i+2d_i, a_i+3d_i, \\ldots, a_i+k_i\\cdot d_i$$$ and connects each pair of these points with arcs.\n\nAfter performing all $$$m$$$ operations, she wants to know the number of connected components$$$^\\dagger$$$ these points form. Please help her find this number.\n\n$$$^\\dagger$$$ Two points are said to be in one connected component if there is a path between them via several (possibly zero) arcs and other points.\n\n## Input\nEach test contains multiple test cases. The first line contains the number of test cases $$$t$$$ ($$$1 \\le t \\le 10^5$$$). The description of the test cases follows.\n\nThe first line of each test case contains two integers $$$n$$$ and $$$m$$$ ($$$1 \\le n \\le 2 \\cdot 10^5$$$, $$$1 \\le m \\le 2 \\cdot 10^5$$$).\n\nThe $$$i$$$-th of the following $$$m$$$ lines contains three integers $$$a_i$$$, $$$d_i$$$, and $$$k_i$$$ ($$$1 \\le a_i \\le a_i + k_i\\cdot d_i \\le n$$$, $$$1 \\le d_i \\le 10$$$, $$$0 \\le k_i \\le n$$$).\n\nIt is guaranteed that both the sum of $$$n$$$ and the sum of $$$m$$$ over all test cases do not exceed $$$2 \\cdot 10^5$$$.\n\n## Output\nFor each test case, output the number of connected components.\n\n## Examples\nExample 1 Input:\n```\n3\n10 2\n1 2 4\n2 2 4\n100 1\n19 2 4\n100 3\n1 2 5\n7 2 6\n17 2 31\n```\nExample 1 Output:\n```\n2\n96\n61\n```\n\n## Note\nIn the first test case, there are $$$n = 10$$$ points. The first operation joins the points $$$1$$$, $$$3$$$, $$$5$$$, $$$7$$$, and $$$9$$$. The second operation joins the points $$$2$$$, $$$4$$$, $$$6$$$, $$$8$$$, and $$$10$$$. There are thus two connected components: $$$\\{1, 3, 5, 7, 9\\}$$$ and $$$\\{2, 4, 6, 8, 10\\}$$$.\n\nIn the second test case, there are $$$n = 100$$$ points. The only operation joins the points $$$19$$$, $$$21$$$, $$$23$$$, $$$25$$$, and $$$27$$$. Now all of them form a single connected component of size $$$5$$$. The other $$$95$$$ points form single-point connected components. Thus, the answer is $$$1 + 95 = 96$$$.\n\nIn the third test case, there are $$$n = 100$$$ points. After the operations, all odd points from $$$1$$$ to $$$79$$$ will be in one connected component of size $$$40$$$. The other $$$60$$$ points form single-point connected components. Thus, the answer is $$$1 + 60 = 61$$$.","outputs":{"base":{"model":"Base","completion":"```python\nimport sys\n\n# Increase recursion depth for deep DSU trees if necessary, \n# though we use path compression and union by rank.\nsys.setrecursionlimit(300000)\n\ndef solve():\n    # Use fast I/O\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    idx = 0\n    t = int(input_data[idx])\n    idx += 1\n    \n    results = []\n    \n    for _ in range(t):\n        n = int(input_data[idx])\n        m = int(input_data[idx+1])\n        idx += 2\n        \n        # DSU structure\n        parent = list(range(n + 1))\n        num_components = n\n        \n        def find(i):\n            root = i\n            while parent[root] != root:\n                root = parent[root]\n            while parent[i] != root:\n                new_p = parent[i]\n                parent[i] = root\n                i = new_p\n            return root\n\n        def union(i, j):\n            nonlocal num_components\n            root_i = find(i)\n            root_j = find(j)\n            if root_i != root_j:\n                parent[root_i] = root_j\n                num_components -= 1\n                return True\n            return False\n\n        # To optimize, we notice d is small (up to 10).\n        # For a fixed d, we can process jumps.\n        # However, we must process all queries. \n        # To avoid O(m * k) which is too slow, we use the fact that \n        # for a fixed d and fixed (a % d), the points form an arithmetic progression.\n        # We can use a \"jump\" technique or a DSU on the indices.\n        # Since we only need to connect a_i, a_i+d, ..., a_i+kd,\n        # we can maintain the \"next\" available jump for each (d, index).\n        \n        # next_jump[d][i] = the smallest index j > i such that j = i + d \n        # and j has not been \"skipped\" by a union operation for this d.\n        # Actually, a simpler way: for each d in [1, 10], \n        # maintain a DSU or a pointer to skip already connected adjacent elements in the progression.\n        \n        # We'll use a list of \"next\" pointers for each d.\n        # skip[d][i] points to the next element in the sequence (i + d, i + 2d...) \n        # that hasn't been unified with its predecessor in the sequence.\n        skip = [list(range(n + 2)) for _ in range(11)]\n\n        for _ in range(m):\n            a = int(input_data[idx])\n            d = int(input_data[idx+1])\n            k = int(input_data[idx+2])\n            idx += 3\n            \n            if k == 0:\n                continue\n            \n            curr = a\n            # The goal is to connect curr, curr+d, curr+2d... up to curr + k*d\n            # We use the 'skip' array to jump over already connected elements.\n            \n            # We need to connect curr to curr+d, curr+d to curr+2d, etc.\n            # We can use a while loop and the skip array.\n            \n            # First, find the actual starting point in the skip structure\n            # to avoid redundant unions.\n            \n            # We want to iterate through the sequence: a, a+d, a+2d, ..., a+kd\n            # But we only care about the edges (a, a+d), (a+d, a+2d)...\n            # Let's use a pointer-based approach for each d.\n            \n            # We iterate through the points in the progression.\n            # We use a loop that jumps using the skip array.\n            \n            # Let's refine: for a fixed d, we want to union (i, i+d) for all i in the set.\n            # We use skip[d][i] to store the next index in the progression i, i+d, i+2d...\n            # that might need to be unioned with its successor.\n            \n            # The sequence is p_0, p_1, ..., p_k where p_j = a + j*d.\n            # We want to union (p_0, p_1), (p_1, p_2), ..., (p_{k-1}, p_k).\n            \n            # We can use a while loop:\n            # start_idx = a\n            # end_idx = a + k*d\n            # curr = find_next_to_union(a, d)\n            # while curr + d <= end_idx:\n            #    union(curr, curr + d)\n            #    update_skip(curr, d)\n            #    curr = find_next_to_union(curr, d)\n            \n            # To implement this efficiently:\n            # For each d, we maintain a DSU-like structure 'skip[d]' \n            # where skip[d][i] is the next index j = i + m*d such that (j-d, j) is NOT unioned.\n            \n            # Wait, the problem is we are unioning in the main DSU. \n            # The 'skip' structure is just to avoid re-processing the same (i, i+d) edge.\n            \n            # Let's use a simpler approach:\n            # For each d in 1..10, maintain a DSU 'jump[d]' where jump[d].find(i) \n            # returns the largest index j in the progression (i, i+d, i+2d...) \n            # such that all adjacent pairs in the progression up to j are already unioned.\n            \n            # Actually, the simplest way:\n            # For each d, maintain a DSU `jump[d]` where `jump[d].find(i)` \n            # is the next index in the progression `i, i+d, i+2d...` that hasn't been \n            # connected to its predecessor `i-d`.\n            \n            # Let's use a simpler 'next_idx' array for each d.\n            # next_idx[d][i] = the smallest j = i + m*d such that j > i and (j-d, j) is NOT unioned.\n            # Initially next_idx[d][i] = i + d.\n            # When we union (i, i+d), we set next_idx[d][i] = next_idx[d][i+d].\n            \n            # But we need to be careful with the skip array. \n            # Let's use a simple parent array for each d to jump.\n            pass\n\n        # Re-writing the logic inside the loop to be more efficient.\n        # The sum of N, M is 2e5. d is up to 10.\n        # Total complexity should be roughly O((N + M) * 10 * alpha(N)).\n\ndef solve_optimized():\n    import sys\n    input = sys.stdin.read().split()\n    if not input:\n        return\n    \n    it = iter(input)\n    t_str = next(it, None)\n    if t_str is None: return\n    t = int(t_str)\n    \n    output = []\n    for _ in range(t):\n        n = int(next(it))\n        m = int(next(it))\n        \n        parent = list(range(n + 1))\n        def find(i):\n            root = i\n            while parent[root] != root:\n                root = parent[root]\n            while parent[i] != root:\n                nxt = parent[i]\n                parent[i] = root\n                i = nxt\n            return root\n\n        def union(i, j):\n            nonlocal num_components\n            root_i = find(i)\n            root_j = find(j)\n            if root_i != root_j:\n                parent[root_i] = root_j\n                num_components -= 1\n                return True\n            return False\n\n        num_components = n\n        # skip[d][i] is the next index in the progression i, i+d, i+2d... \n        # that hasn't been unioned with its predecessor.\n        # To make it efficient, we use a DSU-like jump for each d.\n        # jump[d][i] = the next index j in the progression i, i+d, i+2d... \n        # such that (j-d","gen_tokens":2048,"grade":{"passed_all":false,"passed":0,"total":3,"valid_syntax":false,"reward":0.0,"status":"no_code"}},"sft-v8":{"model":"sft-v8-onpolicy Ep2","completion":"```python\nimport sys\n\n# The problem asks for the number of connected components after m operations.\n# Each operation connects points in an arithmetic progression: a, a+d, a+2d, ..., a+k*d.\n# Since d is small (1 <= d <= 10), we can process each d separately.\n# For a fixed d, an operation (a, d, k) connects points in the set {a + i*d | 0 <= i <= k}.\n# This is equivalent to connecting adjacent elements in the sequence (a, a+d, a+2d, ...).\n# We can use a Disjoint Set Union (DSU) to maintain components.\n# To avoid O(n*d) or O(m*k) complexity, we notice that for a fixed d, \n# an operation is a range union on the indices of the sequence (x mod d).\n# We can use a \"difference array\" or \"jump\" approach for each d.\n# Specifically, for each d in [1, 10], we track which pairs (i, i+d) are connected.\n# We can use a set of active intervals or a DSU with path compression.\n# However, a simpler way: for each d, we only care about connections (i, i+d).\n# We can use a DSU on n points. For each d, we use a \"next available\" array \n# to skip already connected pairs (i, i+d) to ensure each pair is processed once.\n\ndef solve():\n    # Use fast I/O\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    idx = 0\n    t = int(input_data[idx])\n    idx += 1\n    \n    results = []\n    \n    for _ in range(t):\n        n = int(input_data[idx])\n        m = int(input_data[idx+1])\n        idx += 2\n        \n        parent = list(range(n + 1))\n        num_components = n\n        \n        def find(i):\n            root = i\n            while parent[root] != root:\n                root = parent[root]\n            while parent[i] != root:\n                new_p = parent[i]\n                parent[i] = root\n                i = new_p\n            return root\n\n        def union(i, j):\n            nonlocal num_components\n            root_i = find(i)\n            root_j = find(j)\n            if root_i != root_j:\n                parent[root_i] = root_j\n                num_components -= 1\n                return True\n            return False\n\n        # To avoid O(n*d) total complexity, for each d, we maintain a DSU-like \n        # structure 'skip' to jump over already connected pairs (i, i+d).\n        # skip[d][i] points to the next index j > i such that (j-d, j) is not yet connected.\n        # Since d is small, we can afford 10 such arrays.\n        skips = [list(range(n + 2)) for _ in range(11)]\n\n        def get_next(d, i):\n            s = skips[d]\n            root = i\n            while s[root] != root:\n                root = s[root]\n            curr = i\n            while s[curr] != root:\n                nxt = s[curr]\n                s[curr] = root\n                curr = nxt\n            return root\n\n        for _ in range(m):\n            a = int(input_data[idx])\n            d = int(input_data[idx+1])\n            k = int(input_data[idx+2])\n            idx += 3\n            \n            if k == 0:\n                continue\n            \n            # The points are a, a+d, ..., a+k*d.\n            # We need to union (a, a+d), (a+d, a+2d), ..., (a+(k-1)d, a+kd).\n            curr = a\n            limit = a + k * d\n            \n            # We use the skip array for this specific d to jump over already connected pairs.\n            # A pair (i, i+d) is \"connected\" if it has been processed.\n            # We only process each pair (i, i+d) at most once across all operations.\n            \n            # Find the first i in the progression such that (i, i+d) is not yet connected.\n            # However, the progression is sparse. We must iterate through the progression.\n            # To keep it efficient, we use the skip array to jump within the progression.\n            \n            i = a\n            while i + d <= limit:\n                # Check if (i, i+d) is already connected via this d\n                # We use skips[d][i] to store the next index in the progression\n                # that hasn't been linked to its successor yet.\n                \n                # This is slightly tricky because skips[d] is for all i.\n                # We only care about i in the progression.\n                # We'll use a standard DSU for components and a separate jump array for each d.\n                \n                # Standard trick: for each d, maintain a DSU or jump array to skip \n                # already connected i -> i+d.\n                \n                # We use a loop that jumps:\n                next_i = get_next(d, i)\n                if next_i + d <= limit:\n                    union(next_i, next_i + d)\n                    # Mark next_i as connected to next_i + d\n                    # In our skip array, we point next_i to next_i + d\n                    skips[d][next_i] = get_next(d, next_i + d)\n                    i = next_i\n                else:\n                    break\n\n        results.append(str(num_components))\n\n    sys.stdout.write(\"\\n\".join(results))\n\nif __name__ == \"__main__\":\n    solve()\n\n```","gen_tokens":1401,"grade":{"passed_all":true,"passed":3,"total":3,"valid_syntax":true,"reward":1.0,"status":"passed"}}}},{"id":"2008/B","title":"Square or Not","rating":800,"prompt":"Solve the following competitive programming problem in Python 3.\nRead input from standard input (stdin) and write output to standard output (stdout).\nYour solution must be self-contained, use only the Python 3 standard library, and pass within the time and memory limits.\nOutput ONLY one ```python fenced code block containing your complete solution.\n\n# Square or Not\nTime limit: 2.0 s | Memory limit: 256.0 MB\n\nA beautiful binary matrix is a matrix that has ones on its edges and zeros inside.\n\nExamples of four beautiful binary matrices.\n\nToday, Sakurako was playing with a beautiful binary matrix of size $$$r \\times c$$$ and created a binary string $$$s$$$ by writing down all the rows of the matrix, starting from the first and ending with the $$$r$$$-th. More formally, the element from the matrix in the $$$i$$$-th row and $$$j$$$-th column corresponds to the $$$((i-1)*c+j)$$$-th element of the string.\n\nYou need to check whether the beautiful matrix from which the string $$$s$$$ was obtained could be squared. In other words, you need to check whether the string $$$s$$$ could have been build from a square beautiful binary matrix (i.e., one where $$$r=c$$$).\n\n## Input\nThe first line contains a single integer $$$t$$$ ($$$1 \\le t \\le 10^4$$$) — the number of test cases.\n\nThe first line of each test case contains a single integer $$$n$$$ ($$$2 \\le n \\le 2 \\cdot 10^5$$$) — the length of the string.\n\nThe second line of each test case contains the string $$$s$$$ of length $$$n$$$. The string is always the result of writing out the strings of a beautiful matrix.\n\nIt is guaranteed that the sum of $$$n$$$ across all test cases does not exceed $$$2 \\cdot 10^5$$$.\n\n## Output\nPrint \"Yes\", if the original matrix could have been square, and \"No\" otherwise.\n\n## Examples\nExample 1 Input:\n```\n5\n2\n11\n4\n1111\n9\n111101111\n9\n111111111\n12\n111110011111\n```\nExample 1 Output:\n```\nNo\nYes\nYes\nNo\nNo\n```\n\n## Note\nFor the second test case, string 1111 can be obtained from the matrix:\n\n$$$1$$$$$$1$$$$$$1$$$$$$1$$$\n\nFor the third test case, string 111101111 can be obtained from the matrix:\n\n$$$1$$$$$$1$$$$$$1$$$$$$1$$$$$$0$$$$$$1$$$$$$1$$$$$$1$$$$$$1$$$\n\nThere is no square matrix in the fourth case, such that the string can be obtained from it.","outputs":{"base":{"model":"Base","completion":"```python\nimport sys\nimport math\n\ndef solve():\n    \"\"\"\n    A beautiful binary matrix of size r x c has 1s on the edges and 0s inside.\n    The string s is formed by concatenating rows.\n    We need to check if the matrix could have been a square beautiful matrix (r = c).\n    \n    If it's a square matrix of size k x k:\n    1. The total length n must be k^2.\n    2. The number of 1s in a k x k beautiful matrix is:\n       - If k = 1: 1 (but problem says n >= 2, so k >= 2)\n       - If k = 2: 4 (all 1s)\n       - If k > 2: Total cells - inner cells = k^2 - (k-2)^2 = k^2 - (k^2 - 4k + 4) = 4k - 4.\n       Wait, for k=2, 4(2)-4 = 4. So the formula 4k-4 works for all k >= 2.\n    3. The pattern of 1s and 0s must match the description.\n       Specifically, for a k x k matrix, the 0s must exist only in the inner (k-2) x (k-2) part.\n       If k=2, there are no 0s.\n    \"\"\"\n    \n    # Use fast I/O\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    t = int(input_data[0])\n    ptr = 1\n    results = []\n    \n    for _ in range(t):\n        n = int(input_data[ptr])\n        s = input_data[ptr+1]\n        ptr += 2\n        \n        # 1. Check if n is a perfect square\n        k = int(math.isqrt(n))\n        if k * k != n:\n            results.append(\"No\")\n            continue\n        \n        # 2. Check if the number of 1s matches 4k - 4\n        # Or equivalently, check if the number of 0s matches (k-2)^2\n        # Note: if k=2, (k-2)^2 = 0.\n        ones_count = s.count('1')\n        if ones_count != 4 * k - 4:\n            results.append(\"No\")\n            continue\n        \n        # 3. Verify the structure: 0s must be in the middle\n        # The 0s must appear in the range of indices that correspond to the inner part.\n        # Inner part indices in the string:\n        # A cell (i, j) where 0 <= i, j < k is in the inner part if 1 <= i < k-1 and 1 <= j < k-1.\n        # The index in the string is i*k + j.\n        # However, the problem guarantees s is obtained from *a* beautiful matrix.\n        # We just need to check if *this specific* s could have come from a square one.\n        # Since we already checked n=k^2 and count(1)=4k-4, we only need to ensure\n        # that all 0s are actually in the \"inner\" positions.\n        \n        possible = True\n        if k > 2:\n            # Check if any '0' is on the boundary\n            # Boundary indices for row i: 0 and k-1\n            # Boundary indices for column j: 0 and k-1\n            # Instead of checking all 0s, let's check if any 1 is in the middle \n            # or any 0 is on the edge.\n            # Actually, the simplest way: check if all 0s are at indices (i*k + j)\n            # where 1 <= i < k-1 and 1 <= j < k-1.\n            \n            # Let's find the first and last '0'\n            first_zero = s.find('0')\n            last_zero = s.rfind('0')\n            \n            if first_zero != -1:\n                # Check if the first zero is on a boundary\n                # A zero is on the boundary if:\n                # row = first_zero // k is 0 or k-1\n                # col = first_zero % k is 0 or k-1\n                r_idx = first_zero // k\n                c_idx = first_zero % k\n                if r_idx == 0 or r_idx == k-1 or c_idx == 0 or c_idx == k-1:\n                    possible = False\n                \n                # Check if the last zero is on a boundary\n                r_idx_last = last_zero // k\n                c_idx_last = last_zero % k\n                if r_idx_last == 0 or r_idx_last == k-1 or c_idx_last == 0 or c_idx_last == k-1:\n                    possible = False\n                    \n                # Also, if there are 0s, they must form a contiguous block in the \n                # \"inner\" part of the matrix? No, the problem says \"all the rows\".\n                # The string is the concatenation of rows.\n                # If the matrix is beautiful, the 0s are in the middle.\n                # Let's just verify every '0' is in the inner part.\n                # Given the sum of N is 2e5, we can afford a single pass.\n                \n                # To be efficient, we only check if '0' exists in the boundary.\n                # We can do this by checking the first and last '0' and \n                # ensuring no '0' exists in the boundary.\n                # But a '0' could be in the middle of a row but at the start/end of the string.\n                # Wait, the boundary is:\n                # Row 0: indices 0 to k-1\n                # Row k-1: indices (k-1)*k to k*k-1\n                # Col 0: indices 0, k, 2k, ...\n                # Col k-1: indices k-1, 2k-1, ...\n                \n                # Let's just iterate through the string and check if any '0' is at a boundary.\n                # To optimize, we only check the boundary indices.\n                # Boundary indices:\n                # 1. Row 0: 0 to k-1\n                # 2. Row k-1: (k-1)*k to k*k-1\n                # 3. Col 0: 0, k, 2k, ..., (k-1)k\n                # 4. Col k-1: k-1, 2k-1, ..., k*k-1\n                \n                # We can check this by:\n                # if s[0...k-1] has '0' or s[(k-1)k...] has '0' or \n                # any s[i*k] == '0' or s[i*k + k-1] == '0'\n                \n                # Let's check the boundary more carefully.\n                # Check first and last rows\n                if '0' in s[0:k] or '0' in s[(k-1)*k:]:\n                    possible = False\n                else:\n                    # Check first and last columns\n                    for i in range(1, k-1):\n                        if s[i*k] == '0' or s[i*k + k-1] == '0':\n                            possible = False\n                            break\n        \n        results.append(\"Yes\" if possible else \"No\")\n\n    sys.stdout.write(\"\\n\".join(results) + \"\\n\")\n\nif __name__ == '__main__':\n    solve()\n\n```\n\nWait, I should refine the boundary check. The current logic is a bit redundant but should be correct. Let's double check the boundary condition.\nA cell $(i, j)$ is on the edge if $i=0$ or $i=k-1$ or $j=0$ or $j=k-1$.\nThe string index is $idx = i \\cdot k + j$.\nThe code checks:\n1. `s[0:k]` (Row 0)\n2. `s[(k-1)*k:]` (Row k-1)\n3. `s[i*k]` for $i \\in [1, k-2]$ (Column 0)\n4. `s[i*k + k-1]` for $i \\in [1, k-2]$ (Column k-1)\n\nThis covers all boundary cells.\n\nOne edge case: $k=2$. The loop `range(1, k-1)` will be `range(1, 1)`, which is empty. The slices `s[0:2]` and `s[2:4]` will cover","gen_tokens":2048,"grade":{"passed_all":true,"passed":9,"total":9,"valid_syntax":true,"reward":1.0,"status":"passed"}},"sft-v8":{"model":"sft-v8-onpolicy Ep2","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    Problem Analysis:\n    A beautiful binary matrix of size r x c has 1s on its edges and 0s inside.\n    The string s is formed by concatenating rows.\n    We need to check if s could have been formed from a square beautiful matrix (r = c).\n    \n    If the matrix is square (r = c), then:\n    1. n must be a perfect square (n = r * r).\n    2. The number of 1s in a beautiful r x r matrix is:\n       - If r = 1: 1 (but problem says n >= 2, so r >= 2)\n       - If r = 2: 4 (all elements are edges)\n       - If r > 2: The perimeter is 4r - 4.\n    3. The structure of the string must match the row-by-row concatenation:\n       - Row 1: all 1s (r ones)\n       - Row r: all 1s (r ones)\n       - Rows 2 to r-1: 1 at start, 1 at end, 0s in middle (2 ones, r-2 zeros)\n       - Columns 1 and r must be 1s throughout.\n    \n    Wait, the problem says \"the string s is always the result of writing out \n    the strings of a beautiful matrix\". This means we don't need to check \n    if the string is beautiful, but rather if the dimensions (r, c) that \n    produced this string satisfy r = c.\n    \n    How to find r and c?\n    A beautiful matrix of size r x c has:\n    - Row 1: r ones\n    - Row 2: 1, then (c-2) zeros, then 1 (if c > 2)\n    - ...\n    - Row r: r ones\n    \n    If c > 2, the second row starts with '1' and has '0's. \n    If c = 2, the second row is '11'.\n    If c = 1, the second row is '1'.\n    \n    Since the string is guaranteed to be a beautiful matrix, we just need to \n    check if n is a perfect square. If n = r^2, then the only possible \n    square matrix is r x r.\n    \n    Wait, there's a catch. A beautiful matrix of size 2x2 is all 1s.\n    A beautiful matrix of size 3x3 is 111, 101, 111.\n    A beautiful matrix of size 4x4 is 1111, 1001, 1001, 1111.\n    \n    Let's re-read: \"check whether the beautiful matrix from which the string s \n    was obtained could be squared\". This means we find r and c such that r*c = n \n    and the string matches a beautiful r x c matrix, then check if r == c.\n    \n    How to find r and c?\n    In a beautiful matrix, if c > 2, the second row (indices c to 2c-1) \n    contains 0s. If c <= 2, there are no 0s.\n    If we assume c > 2, we can find c by looking for the first '0'.\n    The first '0' would be at index c (0-indexed). So c = index of first '0'.\n    If there are no '0's, then c must be 2 (since r*c=n and r,c >= 2, \n    and if c=1, it's just 111... which is beautiful).\n    Actually, if c=2, the string is all 1s. If c=1, the string is all 1s.\n    If c > 2, the first '0' is at index c.\n    \n    Let's test:\n    n=9, s=111101111. First '0' at index 4. So c=4. But 4*r=9 is impossible.\n    Wait, the example says n=9, s=111101111 is Yes. \n    If r=3, c=3: Row 1: 111, Row 2: 101, Row 3: 111. String: 111101111.\n    Here c=3. The first '0' is at index 4. Index 4 is (row 1)*c + col 1.\n    In 0-indexing: index 4 is row 1, col 1. So c = 4? No, c = 3.\n    The first '0' is at index 4. In a 3x3 matrix, index 4 is the middle element.\n    The middle element of a beautiful matrix exists only if r > 2 and c > 2.\n    The first '0' appears at index c (0-indexed) if c > 2.\n    Wait, in 3x3, indices are:\n    0 1 2\n    3 4 5\n    6 7 8\n    The 0 is at index 4. So c = 4? No, if c=3, index 4 is row 1, col 1.\n    If c=3, the first '0' is at index 4.\n    If c=4, the first '0' is at index 4.\n    If c=5, the first '0' is at index 5.\n    So if there is a '0', c is the index of the first '0' OR c is the index \n    of the first '0' minus 1? Let's check:\n    In 3x3, first '0' is index 4. c=3.\n    In 4x4, first '0' is index 4. c=4.\n    In 5x5, first '0' is index 5. c=5.\n    So if index of first '0' is i, then c = i if i is the start of the 0-block,\n    but the 0-block starts at index c. So c = i.\n    Wait, in 3x3, index 4 is the first '0'. So c=4? No, c=3.\n    Let's re-verify: 3x3 beautiful matrix:\n    Row 0: 1, 1, 1\n    Row 1: 1, 0, 1\n    Row 2: 1, 1, 1\n    String: 111101111. First '0' is at index 4.\n    If c=3, index 4 is row 1, col 1.\n    If c=4, index 4 is row 1, col 0. But row 1, col 0 must be '1'.\n    So if index 4 is '0', c cannot be 4.\n    If c=3, index 4 is '0'. This is consistent.\n    If c=2, index 4 is row 2, col 0. But row 2, col 0 must be '1'.\n    So c must be 3.\n    \n    General rule: The first '0' is at index c (if c > 2 and r > 2).\n    Wait, in 3x3, c=3, index 4 is '0'.\n    In 4x4, c=4, index 4 is '0'.\n    In 5x5, c=5, index 5 is '0'.\n    So if the first '0' is at index i, then c = i.\n    Let's check 4x4: 1111, 1001, 1001, 1111. First '0' is index 5.\n    Wait, index 4 is '1', index 5 is '0'. So c=5? No, c=4.\n    Let's re-index 4x4:\n    0 1 2 3\n    4 5 6 7\n    8 9 10 11\n    The '0's are at 5, 6, 9, 10. First '0' is index 5.\n    If c=4, index 5 is row 1, col 1.\n    If c=5, index 5 is row 1, col 0. But row 1, col 0 must be '1'.\n    So c=4.\n    Rule: If first '0' is at index i, then c = i. \n    Let's check 3x3 again: first '0' is index 4. c=4? No, c=3.\n    ","gen_tokens":2048,"grade":{"passed_all":false,"passed":0,"total":9,"valid_syntax":false,"reward":0.0,"status":"no_code"}}}},{"id":"2039/C1","title":"Shohag Loves XOR (Easy Version)","rating":1200,"prompt":"Solve the following competitive programming problem in Python 3.\nRead input from standard input (stdin) and write output to standard output (stdout).\nYour solution must be self-contained, use only the Python 3 standard library, and pass within the time and memory limits.\nOutput ONLY one ```python fenced code block containing your complete solution.\n\n# Shohag Loves XOR (Easy Version)\nTime limit: 2.0 s | Memory limit: 256.0 MB\n\nThis is the easy version of the problem. The differences between the two versions are highlighted in bold. You can only make hacks if both versions of the problem are solved.\n\nShohag has two integers $$$x$$$ and $$$m$$$. Help him count the number of integers $$$1 \\le y \\le m$$$ such that $$$\\mathbf{x \\neq y}$$$ and $$$x \\oplus y$$$ is a divisor$$$^{\\text{∗}}$$$ of either $$$x$$$, $$$y$$$, or both. Here $$$\\oplus$$$ is the bitwise XOR operator.\n\n## Input\nThe first line contains a single integer $$$t$$$ ($$$1 \\le t \\le 10^4$$$) — the number of test cases.\n\nThe first and only line of each test case contains two space-separated integers $$$x$$$ and $$$m$$$ ($$$1 \\le x \\le 10^6$$$, $$$1 \\le m \\le 10^{18}$$$).\n\nIt is guaranteed that the sum of $$$x$$$ over all test cases does not exceed $$$10^7$$$.\n\n## Output\nFor each test case, print a single integer — the number of suitable $$$y$$$.\n\n## Examples\nExample 1 Input:\n```\n5\n6 9\n5 7\n2 3\n6 4\n4 1\n```\nExample 1 Output:\n```\n3\n2\n1\n1\n0\n```\n\n## Note\nIn the first test case, for $$$x = 6$$$, there are $$$3$$$ valid values for $$$y$$$ among the integers from $$$1$$$ to $$$m = 9$$$, and they are $$$4$$$, $$$5$$$, and $$$7$$$.\n\n- $$$y = 4$$$ is valid because $$$x \\oplus y = 6 \\oplus 4 = 2$$$ and $$$2$$$ is a divisor of both $$$x = 6$$$ and $$$y = 4$$$.\n- $$$y = 5$$$ is valid because $$$x \\oplus y = 6 \\oplus 5 = 3$$$ and $$$3$$$ is a divisor of $$$x = 6$$$.\n- $$$y = 7$$$ is valid because $$$x \\oplus y = 6 \\oplus 7 = 1$$$ and $$$1$$$ is a divisor of both $$$x = 6$$$ and $$$y = 7$$$.\n\nIn the second test case, for $$$x = 5$$$, there are $$$2$$$ valid values for $$$y$$$ among the integers from $$$1$$$ to $$$m = 7$$$, and they are $$$4$$$ and $$$6$$$.\n\n- $$$y = 4$$$ is valid because $$$x \\oplus y = 5 \\oplus 4 = 1$$$ and $$$1$$$ is a divisor of both $$$x = 5$$$ and $$$y = 4$$$.\n- $$$y = 6$$$ is valid because $$$x \\oplus y = 5 \\oplus 6 = 3$$$ and $$$3$$$ is a divisor of $$$y = 6$$$.","outputs":{"base":{"model":"Base","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    Problem Analysis:\n    We need to find the number of y in [1, m] such that x != y and \n    (x ^ y) is a divisor of x OR (x ^ y) is a divisor of y.\n    \n    Easy Version: x <= 10^6, m <= 10^18.\n    Sum of x over test cases <= 10^7.\n    \n    Condition 1: (x ^ y) divides x.\n    Let d = x ^ y. Then y = x ^ d.\n    Since d must be a divisor of x, we can iterate through all divisors d of x.\n    For each divisor d, calculate y = x ^ d.\n    Check if 1 <= y <= m and x != y.\n    \n    Condition 2: (x ^ y) divides y.\n    Let d = x ^ y. Then y = x ^ d.\n    The condition (x ^ y) divides y becomes d divides (x ^ d).\n    If d divides (x ^ d), then d must also divide x (since x = (x ^ d) + d - 2*(x & d) is not quite right, \n    but d | (x ^ d) implies d | (x ^ d ^ d) is not true.\n    Wait: d | (x ^ d) means (x ^ d) = k * d for some integer k.\n    Then x ^ d = k * d => x = (k * d) ^ d is not necessarily true.\n    Actually, the property is: if d divides (x ^ d), then d must divide x.\n    Proof: x ^ d = (x + d) - 2*(x & d). \n    If d divides (x ^ d), then d divides (x + d) - 2*(x & d).\n    Since d divides d, d must divide x - 2*(x & d).\n    This doesn't immediately mean d divides x.\n    \n    Let's re-evaluate:\n    The condition is: (x ^ y) is a divisor of x OR (x ^ y) is a divisor of y.\n    Case A: d = x ^ y is a divisor of x.\n    Then y = x ^ d. We check 1 <= y <= m and x != y.\n    Case B: d = x ^ y is a divisor of y.\n    Then y = x ^ d. The condition is d | (x ^ d).\n    As shown above, d | (x ^ d) implies d | (x ^ d + d), which is not quite right.\n    Actually, if d | (x ^ d), then x ^ d = k * d for some integer k.\n    Then x = (x ^ d) ^ d = (k * d) ^ d.\n    Wait, the bitwise XOR is tricky. Let's use the property:\n    x ^ y = d  => y = x ^ d.\n    Condition: d | x OR d | y.\n    If d | x, then y = x ^ d.\n    If d | y, then d | (x ^ d).\n    \n    Is it possible that d | (x ^ d) but d does not divide x?\n    Example: x = 5, d = 3. x ^ d = 5 ^ 3 = 6. 3 divides 6.\n    Does 3 divide 5? No. So Case B is distinct from Case A.\n    However, in Case B, d = x ^ y. If d divides y, then d must divide (x ^ y ^ y) = x? No.\n    If d | y, then d | (x ^ y) is not necessarily true. \n    Wait, the condition is: (x ^ y) is a divisor of y.\n    Let d = x ^ y. Then d | y.\n    Since y = x ^ d, the condition is d | (x ^ d).\n    This is equivalent to saying that in the binary representation, \n    the bits of x and d must satisfy certain properties.\n    But we know d = x ^ y, so y = x ^ d.\n    If d | y, then y = k * d for some k >= 1.\n    So x ^ d = k * d  =>  x = (k * d) ^ d.\n    \n    Wait, if d | y, then y = k * d.\n    Then x ^ (k * d) = d.\n    This means x ^ d = k * d.\n    This is exactly the same as saying d | (x ^ d).\n    \n    So we need to find y in [1, m] such that:\n    1. y = x ^ d where d is a divisor of x, and 1 <= y <= m, y != x.\n    2. y = x ^ d where d is a divisor of y, and 1 <= y <= m, y != x.\n    \n    Let's look at Condition 2 again: d | y and d = x ^ y.\n    This implies y = k * d for some k.\n    x ^ (k * d) = d.\n    This implies x = (k * d) ^ d.\n    Since x is small (up to 10^6), we can iterate over all possible values of d and k?\n    No, m is up to 10^18. But x is small!\n    If x = (k * d) ^ d, then x < 2 * max(k * d, d).\n    Actually, (k * d) ^ d is at most (k * d) + d.\n    So x <= (k+1)d. This means d <= x.\n    Since x is at most 10^6, we can iterate over all possible d from 1 to x.\n    For each d, we want to find k such that x = (k * d) ^ d and 1 <= k * d <= m and k * d != x.\n    \n    Wait, is it true that d must be <= x for Case B?\n    x = (k * d) ^ d.\n    If k is large, then k * d is much larger than d.\n    The highest bit of (k * d) ^ d will be the same as the highest bit of k * d.\n    So x will be approximately k * d.\n    Since x <= 10^6, k * d must be around 10^6.\n    Thus k * d cannot be much larger than 10^6.\n    Specifically, if k * d > 2 * 10^6, then (k * d) ^ d will be > 10^6.\n    So k * d can only go up to roughly 2 * 10^6.\n    \n    Algorithm:\n    1. Find all divisors d of x.\n    2. For each divisor d:\n       y = x ^ d\n       If 1 <= y <= m and y != x, add y to a set of valid y's.\n    3. For all d from 1 to 2*10^6 (or a bit more):\n       We need to find k such that x = (k * d) ^ d.\n       Actually, we can just iterate over all possible y such that x ^ y = d and d | y.\n       As derived, this means x = (k * d) ^ d.\n       Since x <= 10^6, k * d must be relatively small.\n       Let's check: if k * d > 2 * 10^6, then (k * d) ^ d >= (k * d) - d > 10^6.\n       So k * d can't be much larger than 10^6.\n       Let's iterate d from 1 to 2*10^6.\n       For each d, we want to find k such that (k * d) ^ d = x.\n       Is there only one such k for a given d?\n       (k * d) ^ d = x  =>  k * d = x ^ d.\n       So for each d, we check if (x ^ d) is a multiple of d.\n       If it is, let y = x ^ d.\n       If 1 <= y <= m and y != x, add y to the set.\n    4. The set approach handles duplicates.\n    \"\"\"\n\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    t = int(input_data[0])\n    idx = 1\n    results = []\n    \n    for _ in range(t):\n        x = int(input_data[idx])\n        m = int(input_data[idx+1])\n        idx += 2\n        \n        valid_y = set()\n        \n        # Case 1: d = x ^ y is a divisor of x\n        # d | x\n        d = 1\n        while","gen_tokens":2048,"grade":{"passed_all":false,"passed":0,"total":8,"valid_syntax":false,"reward":0.0,"status":"no_code"}},"sft-v8":{"model":"sft-v8-onpolicy Ep2","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    Problem Analysis:\n    We need to count y in [1, m] such that x != y and (x ^ y) is a divisor of x or y.\n    \n    Case 1: (x ^ y) is a divisor of x.\n    Let d = x ^ y. Then y = x ^ d.\n    Since d is a divisor of x, d <= x.\n    For each divisor d of x, we check if 1 <= (x ^ d) <= m and (x ^ d) != x.\n    Note: x ^ d = x implies d = 0, but divisors are >= 1.\n    \n    Case 2: (x ^ y) is a divisor of y.\n    Let d = x ^ y. Then y = x ^ d.\n    The condition is that d is a divisor of y, i.e., d | (x ^ d).\n    This is equivalent to d | x (since x ^ d = k*d => x = k*d ^ d, but bitwise XOR \n    is not standard division. However, if d | (x ^ d), then d must divide x \n    in the sense of integer division? No.\n    Wait, if d divides (x ^ d), then (x ^ d) = k * d for some integer k.\n    This implies x ^ d = k * d.\n    In bitwise terms, if d is a power of 2, say d = 2^p, then x ^ d is just \n    flipping the p-th bit of x.\n    \n    Actually, for the Easy Version, x is small (up to 10^6).\n    If d = x ^ y, then y = x ^ d.\n    The condition is: d divides x OR d divides y.\n    If d divides x, y is uniquely determined as x ^ d.\n    If d divides y, then d divides (x ^ d).\n    \n    Let's re-examine: d | (x ^ d) means (x ^ d) = k * d for some integer k.\n    This implies x ^ d is a multiple of d.\n    If d is a divisor of x, then x = q * d.\n    Then x ^ d = (q * d) ^ d. This is not necessarily a multiple of d unless \n    d is a power of 2 or specific bit patterns match.\n    \n    However, the constraints on x are small (10^6).\n    Let's iterate over all possible values of d.\n    If d divides x, then y = x ^ d is a candidate.\n    If d divides y, then y = x ^ d, so d must divide (x ^ d).\n    This means x ^ d = k * d, so x ^ d ≡ 0 (mod d).\n    Since x ^ d ≡ x + d (mod 2) is not true, but x ^ d ≡ x - d (mod 2) is not \n    generally true, we use the property: x ^ d = k * d.\n    This implies x ^ d is a multiple of d.\n    \n    Wait, if d | (x ^ d), then d must be such that all bits set in d are \n    \"compatible\" with x. Specifically, if d is a power of 2, say d = 2^p,\n    then d | (x ^ d) is always true because x ^ 2^p is just x with the p-th bit flipped.\n    If the p-th bit of x was 1, x ^ 2^p = x - 2^p, which is a multiple of 2^p.\n    If the p-th bit of x was 0, x ^ 2^p = x + 2^p, which is a multiple of 2^p.\n    So for any d = 2^p, d | (x ^ d) is always true!\n    \n    What if d is not a power of 2?\n    If d | (x ^ d), then x ^ d = k * d.\n    This implies x ^ d ≡ 0 (mod d).\n    For a fixed d, there is at most one y = x ^ d.\n    We can iterate over all d from 1 to some limit? No, m is up to 10^18.\n    But if d | x, then d <= x <= 10^6.\n    If d | y, and y = x ^ d, then d must be \"small\" in some sense?\n    If d is large, say d > x, then x ^ d is roughly d.\n    If d | (x ^ d), then x ^ d = k * d.\n    If k = 1, x ^ d = d => x = 0, but x >= 1.\n    If k = 2, x ^ d = 2d. Since d > x, 2d > 2x.\n    But x ^ d < d + x. So 2d < d + x => d < x.\n    This contradicts d > x.\n    Thus, k must be 1, but k=1 implies x=0.\n    Therefore, d cannot be greater than x if d | (x ^ d) and k >= 2.\n    If k = 1, x ^ d = d => x = 0.\n    So d must be <= x for the condition d | (x ^ d) to hold (except for k=1).\n    Wait, let's check k=0: x ^ d = 0 => x = d.\n    If d = x, then d | (x ^ d) becomes x | 0, which is true.\n    So d can be x.\n    \n    Conclusion: In both cases (d|x or d|y), d must be a divisor of x or d <= x.\n    Actually, if d | (x ^ d), then d must be <= x (unless x=0).\n    Proof: If d > x, then the highest bit of d is at position p, where 2^p > x.\n    The highest bit of x ^ d will also be at position p.\n    So x ^ d is in the range [d - x, d + x].\n    For d to divide x ^ d, x ^ d must be 0, d, 2d, ...\n    Since d > x, the only multiple of d in [d - x, d + x] is d itself (if x=0)\n    or 0 (if x=d).\n    If x ^ d = 0, then x = d.\n    If x ^ d = d, then x = 0.\n    So d <= x is a safe assumption for all valid y.\n    \n    Algorithm:\n    1. Find all divisors d of x.\n    2. For each divisor d:\n       y = x ^ d. If 1 <= y <= m and y != x, add y to a set.\n    3. For all d from 1 to x:\n       If d divides (x ^ d):\n         y = x ^ d. If 1 <= y <= m and y != x, add y to a set.\n    4. The number of such y is the size of the set.\n    \n    Wait, step 3 is O(x). Sum of x is 10^7, so O(x) per test case is too slow\n    if there are many test cases with large x. But the sum of x is 10^7,\n    so O(sum x) is fine!\n    \"\"\"\n\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    t = int(input_data[0])\n    idx = 1\n    results = []\n    \n    for _ in range(t):\n        x = int(input_data[idx])\n        m = int(input_data[idx+1])\n        idx += 2\n        \n        valid_y = set()\n        \n        # Case 1: d is a divisor of x\n        # d | x => y = x ^ d\n        d = 1\n        while d * d <= x:\n            if x % d == 0:\n                # divisor d\n                y = x ^ d\n                if 1 <= y <= m and y != x:\n                    valid_y.add(y)\n                # divisor x // d\n                d2 = x // d\n                y2 = x ^ d2\n                if 1 <= y2 <= m and y2 != x:\n                    valid_y.add(y2)\n            d += 1\n            \n        # Case 2: d divides (x ^ d)\n        # As proved, this implies d <= x\n        for d in range(1, x + 1):\n            if (x ^ d) % d == 0:\n                y = x ^ d\n                if 1 <= y <= m and y != x:\n                    valid_y.","gen_tokens":2048,"grade":{"passed_all":false,"passed":0,"total":8,"valid_syntax":false,"reward":0.0,"status":"no_code"}}}},{"id":"1999/A","title":"A+B Again?","rating":800,"prompt":"Solve the following competitive programming problem in Python 3.\nRead input from standard input (stdin) and write output to standard output (stdout).\nYour solution must be self-contained, use only the Python 3 standard library, and pass within the time and memory limits.\nOutput ONLY one ```python fenced code block containing your complete solution.\n\n# A+B Again?\nTime limit: 1.0 s | Memory limit: 256.0 MB\n\nGiven a two-digit positive integer $$$n$$$, find the sum of its digits.\n\n## Input\nThe first line contains an integer $$$t$$$ ($$$1 \\leq t \\leq 90$$$) — the number of test cases.\n\nThe only line of each test case contains a single two-digit positive integer $$$n$$$ ($$$10 \\leq n \\leq 99$$$).\n\n## Output\nFor each test case, output a single integer — the sum of the digits of $$$n$$$.\n\n## Examples\nExample 1 Input:\n```\n8\n77\n21\n40\n34\n19\n84\n10\n99\n```\nExample 1 Output:\n```\n14\n3\n4\n7\n10\n12\n1\n18\n```","outputs":{"base":{"model":"Base","completion":"```python\nimport sys\n\ndef solve():\n    \"\"\"\n    Reads the number of test cases and for each two-digit integer,\n    calculates and prints the sum of its digits.\n    \"\"\"\n    # Read all input at once and split into tokens\n    input_data = sys.stdin.read().split()\n    \n    if not input_data:\n        return\n    \n    # The first token is the number of test cases 't'\n    t = int(input_data[0])\n    \n    # Process each test case starting from the second token\n    for i in range(1, t + 1):\n        n_str = input_data[i]\n        \n        # Since n is guaranteed to be a two-digit integer,\n        # we can simply sum the integer values of its characters.\n        digit_sum = int(n_str[0]) + int(n_str[1])\n        \n        # Print the result for the current test case\n        print(digit_sum)\n\nif __name__ == \"__main__\":\n    solve()\n\n```","gen_tokens":242,"grade":{"passed_all":true,"passed":6,"total":6,"valid_syntax":true,"reward":1.0,"status":"passed"}},"sft-v8":{"model":"sft-v8-onpolicy Ep2","completion":"```python\nimport sys\n\ndef main():\n    \"\"\"\n    Problem: Given a two-digit positive integer n, find the sum of its digits.\n    Input: t test cases, each containing a two-digit integer n (10 <= n <= 99).\n    Output: The sum of the digits of n for each test case.\n    \"\"\"\n    # Read all input from stdin and split by whitespace to handle various formats\n    input_data = sys.stdin.read().split()\n    \n    if not input_data:\n        return\n    \n    # The first element is the number of test cases t\n    t = int(input_data[0])\n    \n    # Process each test case\n    for i in range(1, t + 1):\n        # Read the integer as a string to easily access digits\n        n_str = input_data[i]\n        \n        # Since n is guaranteed to be a two-digit integer, \n        # we sum the integer values of its two characters.\n        digit_sum = int(n_str[0]) + int(n_str[1])\n        \n        # Print the result for the current test case\n        print(digit_sum)\n\nif __name__ == \"__main__\":\n    main()\n\n```","gen_tokens":286,"grade":{"passed_all":true,"passed":6,"total":6,"valid_syntax":true,"reward":1.0,"status":"passed"}}}}];
+
+let protocol = "p2048";   // "p2048" | "p1536"
+let chartMode = "overall"; // "overall" | "bands"
+let selectedId = null;
 const $ = (s) => document.querySelector(s);
 const fmt = (v, d=2) => (v === null || v === undefined) ? "—" : v.toFixed(d);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const active = (r) => r[protocol];
+const runsForProtocol = () => RUNS.filter(r => r[protocol]);
 
 /* ---------- tooltip ---------- */
 const tip = $("#tooltip");
@@ -624,24 +943,22 @@ function bindTip(el, htmlFn){
   el.addEventListener("mousemove", e => showTip(htmlFn(), e.clientX, e.clientY));
   el.addEventListener("mouseleave", hideTip);
 }
-function runTipText(r, valueLabel){
+function runTipText(r, m, valueLabel){
   return `<b>${esc(r.name)}</b><br>${valueLabel}<br>` +
-    `Pass ${fmt(r.pass)}% ± ${fmt(r.std)} · no-code ${fmt(r.no_code)}%<br>Mean ${r.mean_toks} toks`;
+    `Pass ${fmt(m.pass)}% ± ${fmt(m.std)} · no-code ${fmt(m.no_code)}%<br>Mean ${m.toks} toks`;
 }
 
 /* ---------- bar chart ---------- */
 function renderBars(){
   const svg = $("#barChart");
-  const W = 940, H = 470, L = 54, R = 26, T = 30, B = 86;
+  const W = 940, H = 470, L = 54, R = 26, T = 30, B = 92;
   const plotW = W - L - R, plotH = H - T - B;
-  const done = RESULTS.filter(r => !r.pending).slice().sort((a,b) => b.pass - a.pass);
-  const pending = RESULTS.filter(r => r.pending);
-  const runs = [...done, ...pending];
-  const yMax = chartMode === "overall" ? 50 : 100;
-  const ticks = chartMode === "overall" ? [0,10,20,30,40,50] : [0,25,50,75,100];
+  const runs = runsForProtocol().slice().sort((a,b) => active(b).pass - active(a).pass);
+  const yMax = chartMode === "bands" ? 100 : (protocol === "p2048" ? 60 : 50);
+  const step = chartMode === "bands" ? 25 : 10;
+  const ticks = []; for (let t = 0; t <= yMax; t += step) ticks.push(t);
   const y = v => T + plotH - (v / yMax) * plotH;
-  const n = runs.length;
-  const slot = plotW / n;
+  const slot = plotW / runs.length;
   let s = "";
 
   ticks.forEach(t => {
@@ -649,153 +966,125 @@ function renderBars(){
     s += `<text class="tick" x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}%</text>`;
   });
   s += `<line class="axis-line" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
-  s += `<text class="ax-label" x="${L}" y="${T-10}" font-weight="700">${chartMode === "overall" ? "Held-out pass rate (mean ± 1 std, 3 seeds)" : "Pass rate by Codeforces rating band"}</text>`;
+  s += `<text class="ax-label" x="${L}" y="${T-10}" font-weight="700">${chartMode === "overall" ? `Held-out pass rate (mean ± 1 std, 3 seeds) · ${protocol === "p2048" ? "2048" : "1536"} tokens` : "Pass rate by Codeforces rating band"}</text>`;
 
   runs.forEach((r, i) => {
+    const m = active(r);
     const cx = L + slot * i + slot / 2;
     const dim = selectedId && selectedId !== r.id ? " dim" : "";
-    const short = r.id === "base" ? "Base" : r.id.replace(/-/g,"-");
-    if (r.pending) {
-      const bw = chartMode === "overall" ? slot * 0.52 : slot * 0.68;
-      s += `<rect class="bar${dim}" data-run="${r.id}" x="${cx-bw/2}" y="${y(0)-26}" width="${bw}" height="26" rx="4" fill="none" stroke="${r.color}" stroke-width="1.6" stroke-dasharray="5 4"/>`;
-      s += `<text class="ax-label" x="${cx}" y="${y(0)-34}" text-anchor="middle" font-weight="700" fill="var(--amber)">pending</text>`;
-    } else if (chartMode === "overall") {
-      const bw = slot * 0.52, h = Math.max(0, y(0) - y(r.pass));
-      s += `<rect class="bar${dim}" data-run="${r.id}" x="${cx-bw/2}" y="${y(r.pass)}" width="${bw}" height="${h}" rx="4" fill="${r.color}"/>`;
-      const ey = y(r.pass + r.std), ey2 = y(Math.max(0, r.pass - r.std));
+    if (chartMode === "overall") {
+      const bw = slot * 0.55, h = Math.max(0, y(0) - y(m.pass));
+      s += `<rect class="bar${dim}" data-run="${r.id}" x="${cx-bw/2}" y="${y(m.pass)}" width="${bw}" height="${h}" rx="4" fill="${r.color}"/>`;
+      const ey = y(m.pass + m.std), ey2 = y(Math.max(0, m.pass - m.std));
       s += `<line class="${dim}" x1="${cx}" x2="${cx}" y1="${ey}" y2="${ey2}" stroke="var(--ink)" stroke-width="1.6"/>`;
       s += `<line class="${dim}" x1="${cx-7}" x2="${cx+7}" y1="${ey}" y2="${ey}" stroke="var(--ink)" stroke-width="1.6"/>`;
       s += `<line class="${dim}" x1="${cx-7}" x2="${cx+7}" y1="${ey2}" y2="${ey2}" stroke="var(--ink)" stroke-width="1.6"/>`;
-      s += `<text class="pt-label${dim}" x="${cx}" y="${ey-8}" text-anchor="middle">${fmt(r.pass,1)}%</text>`;
+      s += `<text class="pt-label${dim}" x="${cx}" y="${ey-8}" text-anchor="middle">${fmt(m.pass,1)}%</text>`;
     } else {
-      const bw = (slot * 0.78) / BANDS.length;
-      BANDS.forEach((b, j) => {
-        const v = r.bands[b], bh = Math.max(0, y(0) - y(v));
-        const bx = cx - (slot * 0.78) / 2 + j * bw;
-        s += `<rect class="bar${dim}" data-band="${b}" data-run="${r.id}" x="${bx}" y="${y(v)}" width="${bw-2}" height="${bh}" rx="2" fill="${BAND_COLORS[b]}"/>`;
-      });
-      s += `<text class="pt-label${dim}" x="${cx}" y="${y(Math.max(...BANDS.map(b=>r.bands[b])))-8}" text-anchor="middle">${fmt(r.pass,1)}%</text>`;
+      if (!m.bands) {
+        s += `<text class="ax-label${dim}" x="${cx}" y="${y(0)-8}" text-anchor="middle" fill="var(--muted)">no band data</text>`;
+      } else {
+        const bw = (slot * 0.82) / BANDS.length;
+        m.bands.forEach((v, j) => {
+          const bx = cx - (slot * 0.82) / 2 + j * bw;
+          s += `<rect class="bar${dim}" data-band="${BANDS[j]}" data-run="${r.id}" x="${bx}" y="${y(v)}" width="${bw-2}" height="${Math.max(0, y(0) - y(v))}" rx="2" fill="${BAND_COLORS[BANDS[j]]}"/>`;
+        });
+        s += `<text class="pt-label${dim}" x="${cx}" y="${y(Math.max(...m.bands))-8}" text-anchor="middle">${fmt(m.pass,1)}%</text>`;
+      }
     }
     const labelY = H - B + 20;
-    s += `<text class="ax-label${dim}" x="${cx}" y="${labelY}" text-anchor="end" font-weight="600" transform="rotate(-32 ${cx} ${labelY})">${esc(short)}</text>`;
+    s += `<text class="ax-label${dim}" x="${cx}" y="${labelY}" text-anchor="end" font-weight="600" transform="rotate(-34 ${cx} ${labelY})">${esc(r.id)}</text>`;
   });
 
   if (chartMode === "overall") {
-    const best = done[0];
+    const best = runs[0];
     const bi = runs.indexOf(best), cx = L + slot * bi + slot / 2;
-    s += `<text x="${cx}" y="${y(best.pass + best.std)-24}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--accent)">★ BEST</text>`;
+    s += `<text x="${cx}" y="${y(active(best).pass + active(best).std)-24}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--accent)">★ BEST</text>`;
   }
   svg.innerHTML = s;
 
   svg.querySelectorAll(".bar").forEach(el => {
-    const r = RESULTS.find(x => x.id === el.dataset.run);
+    const r = RUNS.find(x => x.id === el.dataset.run);
     if (!r) return;
     const band = el.dataset.band;
-    bindTip(el, () => r.pending
-      ? `<b>${esc(r.name)}</b><br>Pending — drop its numbers into RESULTS`
-      : runTipText(r, band ? `Band ${band}: ${fmt(r.bands[band])}%` : `Overall: ${fmt(r.pass)}% ± ${fmt(r.std)}`));
+    const m = active(r);
+    bindTip(el, () => runTipText(r, m, band ? `Band ${band}: ${fmt(m.bands[BANDS.indexOf(band)])}%` : `Overall: ${fmt(m.pass)}% ± ${fmt(m.std)}`));
     el.addEventListener("click", () => selectRun(selectedId === r.id ? null : r.id));
   });
 
   $("#barLegend").innerHTML = chartMode === "bands"
     ? BANDS.map(b => `<span><span class="sw" style="background:${BAND_COLORS[b]}"></span>${b}</span>`).join("") +
       `<span style="margin-left:auto">Label above each group = overall pass rate</span>`
-    : runs.map(r => `<span><span class="sw" style="background:${r.pending ? "none;border:1.5px dashed "+r.color : r.color}"></span>${esc(r.id === "base" ? "Base" : r.name)}</span>`).join("");
+    : runs.map(r => `<span><span class="sw" style="background:${r.color}"></span>${esc(r.id)}</span>`).join("");
 }
 
-/* ---------- scatter: tokens vs pass (the U-curve) ---------- */
+/* ---------- scatter: tokens vs pass ---------- */
+const LABELED = new Set(["base","r1","sft-v1","sft-v5-ep1","sft-v6-ep1","sft-v7-ep2","sft-v8-ep2","ab-arm-wc","sft-v2"]);
 function renderScatter(){
   const svg = $("#scatterChart");
   const W = 940, H = 450, L = 54, R = 30, T = 34, B = 58;
   const plotW = W - L - R, plotH = H - T - B;
-  const xMin = 250, xMax = 1450, yMax = 45;
+  const xMin = 250, xMax = 1750, yMax = protocol === "p2048" ? 60 : 50;
   const x = v => L + ((v - xMin) / (xMax - xMin)) * plotW;
   const y = v => T + plotH - (v / yMax) * plotH;
   let s = "";
 
-  /* sweet-spot shading */
-  s += `<rect x="${x(1000)}" y="${T}" width="${x(1350)-x(1000)}" height="${plotH}" fill="var(--good-bg)" opacity="0.55"/>`;
-  s += `<text x="${(x(1000)+x(1350))/2}" y="${T+16}" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">SWEET SPOT ≈ 1,000–1,350 toks</text>`;
+  s += `<rect x="${x(1200)}" y="${T}" width="${x(1500)-x(1200)}" height="${plotH}" fill="var(--good-bg)" opacity="0.55"/>`;
+  s += `<text x="${(x(1200)+x(1500))/2}" y="${T+16}" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">COMPACT-REASONING REGION</text>`;
 
-  [0,10,20,30,40].forEach(t => {
+  for (let t = 0; t <= yMax; t += 10) {
     s += `<line class="grid-line" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/>`;
     s += `<text class="tick" x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}%</text>`;
-  });
-  [300,600,900,1200,1400].forEach(t => {
+  }
+  [300,600,900,1200,1500].forEach(t => {
     s += `<line class="grid-line" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T+plotH}"/>`;
     s += `<text class="tick" x="${x(t)}" y="${T+plotH+20}" text-anchor="middle">${t}</text>`;
   });
   s += `<line class="axis-line" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
   s += `<text class="ax-label" x="${L}" y="${T-12}" font-weight="700">Held-out pass rate (%)</text>`;
   s += `<text class="ax-label" x="${L+plotW/2}" y="${H-6}" text-anchor="middle" font-weight="700">Mean generation tokens →</text>`;
-  s += `<text class="ax-label" x="${x(363)}" y="${T+34}" text-anchor="middle" fill="var(--amber)" font-weight="700">too short: under-reasons</text>`;
-  s += `<text class="ax-label" x="${x(1314)}" y="${T+34}" text-anchor="end" fill="var(--coral)" font-weight="700">too long: truncates →</text>`;
+  s += `<text class="ax-label" x="${x(400)}" y="${T+34}" text-anchor="middle" fill="var(--amber)" font-weight="700">too short: under-reasons</text>`;
+  s += `<text class="ax-label" x="${x(1659)}" y="${T+34}" text-anchor="end" fill="var(--coral)" font-weight="700">base: long &amp; weak →</text>`;
 
-  const labelSide = {"sft-v1":[38,-8],"sft-v5-ep1":[10,-26],"sft-v5-ep2":[12,14],"sft-v3-wc":[40,10],"sft-v2":[-16,-28],"sft-v6-ep1":[14,-14],"sft-v4-ep2":[16,-2],"sft-v6-ep2":[16,12],"sft-v4-ep3":[-14,22],"sft-v4-ep1":[16,26],"r2-wc":[-14,34],"base":[-12,-14],"r1":[12,-20]};
-  RESULTS.filter(r => !r.pending).forEach(r => {
+  const offsets = {"base":[-10,-12],"r1":[12,-16],"sft-v1":[8,14],"sft-v5-ep1":[8,16],"sft-v6-ep1":[12,-12],
+    "sft-v7-ep2":[-12,10],"sft-v8-ep2":[12,12],"ab-arm-wc":[-12,-12],"sft-v2":[8,-12]};
+  runsForProtocol().forEach(r => {
+    const m = active(r);
     const dim = selectedId && selectedId !== r.id ? " dim" : "";
-    const [dx, dy] = labelSide[r.id] || [10, -10];
-    const anchor = dx < 0 ? "end" : "start";
-    s += `<circle class="bar${dim}" data-run="${r.id}" cx="${x(r.mean_toks)}" cy="${y(r.pass)}" r="${r.id === "sft-v6-ep1" ? 11 : 8}" fill="${r.color}" stroke="var(--card)" stroke-width="2"/>`;
-    s += `<text class="pt-label${dim}" x="${x(r.mean_toks)+dx}" y="${y(r.pass)+dy}" text-anchor="${anchor}">${esc(r.id)}</text>`;
-    /* error whisker (vertical, ±std in pass-rate units) */
-    s += `<line class="${dim}" x1="${x(r.mean_toks)}" x2="${x(r.mean_toks)}" y1="${y(r.pass+r.std)}" y2="${y(r.pass-r.std)}" stroke="var(--ink)" stroke-width="1.3" opacity="0.7"/>`;
+    s += `<circle class="bar${dim}" data-run="${r.id}" cx="${x(m.toks)}" cy="${y(m.pass)}" r="7" fill="${r.color}" stroke="var(--card)" stroke-width="2"/>`;
+    if (LABELED.has(r.id)) {
+      const [dx, dy] = offsets[r.id] || [10, -10];
+      const anchor = dx < 0 ? "end" : "start";
+      s += `<text class="pt-label${dim}" x="${x(m.toks)+dx}" y="${y(m.pass)+dy}" text-anchor="${anchor}">${esc(r.id)}</text>`;
+    }
+    s += `<line class="${dim}" x1="${x(m.toks)}" x2="${x(m.toks)}" y1="${y(m.pass + m.std)}" y2="${y(Math.max(0, m.pass - m.std))}" stroke="var(--ink)" stroke-width="1.3" opacity="0.7"/>`;
   });
   svg.innerHTML = s;
   svg.querySelectorAll(".bar").forEach(el => {
-    const r = RESULTS.find(x2 => x2.id === el.dataset.run);
-    if (r) bindTip(el, () => runTipText(r, `${r.mean_toks} mean toks · ${fmt(r.pass)}% pass`));
+    const r = RUNS.find(x2 => x2.id === el.dataset.run);
+    if (r) bindTip(el, () => runTipText(r, active(r), `${active(r).toks} mean toks · ${fmt(active(r).pass)}% pass`));
     el.addEventListener("click", () => selectRun(selectedId === el.dataset.run ? null : el.dataset.run));
   });
-}
-
-/* ---------- WhiteCircle histogram ---------- */
-function renderHist(){
-  const svg = $("#histChart");
-  const W = 940, H = 330, L = 64, R = 30, T = 36, B = 64;
-  const plotW = W - L - R, plotH = H - T - B;
-  const total = WC_HISTOGRAM.reduce((a, d) => a + d.count, 0);
-  const yMax = 2600;
-  const y = v => T + plotH - (v / yMax) * plotH;
-  const slot = plotW / WC_HISTOGRAM.length, bw = Math.min(190, slot * 0.5);
-  const colors = ["#0e7c6b", "#d97706", "#dc6a5e"];
-  let s = "";
-  [0,1000,2000].forEach(t => {
-    s += `<line class="grid-line" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/>`;
-    s += `<text class="tick" x="${L-8}" y="${y(t)+4}" text-anchor="end">${t.toLocaleString()}</text>`;
-  });
-  s += `<line class="axis-line" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
-  s += `<text class="ax-label" x="${L}" y="${T-12}" font-weight="700">Traces (n = ${total.toLocaleString()} · 0 scoring errors)</text>`;
-  WC_HISTOGRAM.forEach((d, i) => {
-    const cx = L + slot * i + slot / 2;
-    s += `<rect class="bar" data-i="${i}" x="${cx-bw/2}" y="${y(d.count)}" width="${bw}" height="${Math.max(0,y(0)-y(d.count))}" rx="6" fill="${colors[i]}"/>`;
-    s += `<text class="pt-label" x="${cx}" y="${y(d.count)-10}" text-anchor="middle">${d.count.toLocaleString()} · ${fmt(100*d.count/total,1)}%</text>`;
-    s += `<text class="ax-label" x="${cx}" y="${y(0)+22}" text-anchor="middle" font-weight="700">score ${d.score}</text>`;
-  });
-  svg.innerHTML = s;
-  svg.querySelectorAll(".bar").forEach(el => {
-    const d = WC_HISTOGRAM[+el.dataset.i];
-    bindTip(el, () => `<b>Score ${d.score}</b><br>${d.count.toLocaleString()} traces (${fmt(100*d.count/total,1)}%)<br>${esc(d.label)}`);
-  });
-  $("#histLegend").innerHTML = WC_HISTOGRAM.map((d, i) =>
-    `<span><span class="sw" style="background:${colors[i]}"></span>score ${d.score} — ${d.count.toLocaleString()}</span>`).join("");
 }
 
 /* ---------- table ---------- */
 function renderTable(){
   const tb = document.querySelector("#resultsTable tbody");
-  const bestPass = Math.max(...RESULTS.filter(r => !r.pending).map(r => r.pass));
-  tb.innerHTML = RESULTS.map(r => {
-    const isBest = !r.pending && r.pass === bestPass;
-    const num = v => v === null ? "—" : fmt(v) + "%";
+  const runs = runsForProtocol().slice().sort((a,b) => active(b).pass - active(a).pass);
+  const bestPass = Math.max(...runs.map(r => active(r).pass));
+  $("#tableCaption").textContent = `(${protocol === "p2048" ? "2048" : "1536"} tokens · ${runs.length} runs · ± is std across seeds)`;
+  tb.innerHTML = runs.map(r => {
+    const m = active(r);
+    const isBest = m.pass === bestPass;
+    const num = v => (v === null || v === undefined) ? "—" : fmt(v) + "%";
     return `<tr data-run="${r.id}" class="${isBest ? "best" : ""} ${selectedId === r.id ? "selected" : ""}" tabindex="0">
-      <td><span class="run-dot" style="background:${r.pending ? "none;border:2px dashed "+r.color : r.color}"></span>
-        <span class="run-name">${esc(r.name)}</span>${r.pending ? '<span class="pending-tag">PENDING</span>' : ""}${isBest ? ' <span style="color:var(--accent)">★</span>' : ""}
+      <td><span class="run-dot" style="background:${r.color}"></span>
+        <span class="run-name">${esc(r.name)}</span>${isBest ? ' <span style="color:var(--accent)">★</span>' : ""}
         <span class="run-sub">${esc(r.sub)}</span></td>
-      <td>${r.pending ? "—" : `<span class="pass-num">${fmt(r.pass)}%</span> <span class="std">± ${fmt(r.std)}</span>`}</td>
-      <td class="${r.no_code !== null && r.no_code >= 60 ? "nocode-hi" : ""}">${num(r.no_code)}</td>
-      <td>${r.mean_toks === null ? "—" : r.mean_toks.toLocaleString()}</td>
-      ${BANDS.map(b => `<td class="band-cell">${num(r.bands[b])}</td>`).join("")}
+      <td><span class="pass-num">${fmt(m.pass)}%</span> <span class="std">± ${fmt(m.std)}</span></td>
+      <td class="${m.no_code >= 60 ? "nocode-hi" : ""}">${num(m.no_code)}</td>
+      <td>${m.toks.toLocaleString()}</td>
+      ${(m.bands || [null,null,null,null]).map(v => `<td class="band-cell">${num(v)}</td>`).join("")}
     </tr>`;
   }).join("");
   tb.querySelectorAll("tr").forEach(tr => {
@@ -809,20 +1098,123 @@ function selectRun(id){
   renderBars(); renderScatter(); renderTable();
 }
 
+/* ---------- STaR ladder ---------- */
+function renderLadder(){
+  const svg = $("#ladderChart");
+  const W = 940, H = 400, L = 54, R = 30, T = 30, B = 56;
+  const plotW = W - L - R, plotH = H - T - B;
+  const cats = ["Base","sft-v2","sft-v4 Ep2","sft-v6 Ep1","sft-v7 Ep2","sft-v8 Ep2"];
+  const s1536 = [34.52, 38.10, 39.29, 41.07, 45.24, 42.86];
+  const s2048 = [35.71, null, null, 47.02, 48.81, 51.19];
+  const yMin = 30, yMax = 55;
+  const x = i => L + (i / (cats.length - 1)) * plotW;
+  const y = v => T + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+  let s = "";
+  for (let t = 30; t <= 55; t += 5) {
+    s += `<line class="grid-line" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/>`;
+    s += `<text class="tick" x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}%</text>`;
+  }
+  s += `<line class="axis-line" x1="${L}" x2="${W-R}" y1="${y(yMin)}" y2="${y(yMin)}"/>`;
+  cats.forEach((c, i) => {
+    s += `<text class="ax-label" x="${x(i)}" y="${T+plotH+24}" text-anchor="middle" font-weight="600">${esc(c)}</text>`;
+  });
+  const path = (arr) => arr.map((v, i) => v === null ? null : `${x(i)},${y(v)}`).filter(Boolean);
+  s += `<polyline points="${path(s1536).join(" ")}" fill="none" stroke="#0e7c6b" stroke-width="2.6"/>`;
+  s += `<polyline points="${path(s2048).join(" ")}" fill="none" stroke="#7c6bb3" stroke-width="2.6" stroke-dasharray="7 5"/>`;
+  s1536.forEach((v, i) => {
+    s += `<circle cx="${x(i)}" cy="${y(v)}" r="5.5" fill="#0e7c6b" stroke="var(--card)" stroke-width="2"/>`;
+    s += `<text class="pt-label" x="${x(i)}" y="${y(v)-12}" text-anchor="middle" fill="#0e7c6b">${v.toFixed(2)}%</text>`;
+  });
+  s2048.forEach((v, i) => {
+    if (v === null) return;
+    s += `<circle cx="${x(i)}" cy="${y(v)}" r="5.5" fill="#7c6bb3" stroke="var(--card)" stroke-width="2"/>`;
+    s += `<text class="pt-label" x="${x(i)}" y="${y(v)+20}" text-anchor="middle" fill="#7c6bb3">${v.toFixed(2)}%</text>`;
+  });
+  svg.innerHTML = s;
+}
+
+/* ---------- interactive tester ---------- */
+function fillPane(o, out, badge, meta){
+  out.textContent = o.completion || "(empty completion)";
+  badge.textContent = o.grade.passed_all ? "PASS" : (o.grade.status || "FAIL").toUpperCase();
+  badge.className = "badge " + (o.grade.passed_all ? "badge-pass" : "badge-fail");
+  meta.textContent = `${o.gen_tokens} toks · ${o.grade.passed}/${o.grade.total} tests`;
+}
+function showExample(){
+  const sel = $("#exSelect");
+  if (!EXAMPLES.length) return;
+  const p = EXAMPLES[+sel.value];
+  $("#exPromptText").textContent = p.prompt;
+  $("#exMeta").textContent = `${p.id} · rating ${p.rating} · ${p.title}`;
+  fillPane(p.outputs.base, $("#baseOut"), $("#baseBadge"), $("#baseMeta"));
+  fillPane(p.outputs["sft-v8"], $("#ftOut"), $("#ftBadge"), $("#ftMeta"));
+}
+function initExamples(){
+  const sel = $("#exSelect");
+  EXAMPLES.forEach((p, i) => sel.add(new Option(`${p.id} · ${p.title} (${p.rating})`, i)));
+  sel.addEventListener("change", showExample);
+  $("#showPromptBtn").addEventListener("click", () => {
+    const el = $("#exPrompt");
+    el.style.display = el.style.display === "none" ? "block" : "none";
+  });
+  showExample();
+}
+function setLiveStatus(html){ $("#liveStatus").innerHTML = html; }
+async function runLive(){
+  const endpoint = $("#liveEndpoint").value.trim().replace(/\/+$/, "");
+  const key = $("#liveKey").value.trim();
+  const model = $("#liveModel").value.trim() || "model";
+  const btn = $("#liveBtn");
+  if (!endpoint || !key) { setLiveStatus("Enter an endpoint and an API key first. Nothing leaves this page until you press Run live."); return; }
+  const p = EXAMPLES[+$("#exSelect").value];
+  btn.disabled = true;
+  setLiveStatus("Requesting <code>" + esc(endpoint) + "/chat/completions</code>…");
+  const t0 = performance.now();
+  try {
+    const res = await fetch(endpoint + "/chat/completions", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + key},
+      body: JSON.stringify({
+        model,
+        messages: [{role: "user", content: p.prompt}],
+        max_tokens: 2048, temperature: 0.6, top_p: 0.95,
+      }),
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 300));
+    const j = await res.json();
+    const text = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
+    const ms = Math.round(performance.now() - t0);
+    $("#ftOut").textContent = text || "(empty completion)";
+    $("#ftBadge").textContent = "LIVE";
+    $("#ftBadge").className = "badge badge-na";
+    $("#ftMeta").textContent = `${(j.usage && j.usage.completion_tokens) || "?"} toks · ${ms} ms`;
+    setLiveStatus("Live reply received. It is shown in the right-hand pane, ungraded (grading needs the hidden tests, which stay on the server).");
+  } catch (e) {
+    setLiveStatus("Live request failed: <code>" + esc(String(e.message || e)) + "</code>. A browser call also needs the endpoint to allow CORS; if it does not, the pre-loaded examples still work.");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 /* ---------- controls ---------- */
-$("#modeOverall").addEventListener("click", () => { chartMode = "overall"; syncSeg(); renderBars(); });
-$("#modeBands").addEventListener("click", () => { chartMode = "bands"; syncSeg(); renderBars(); });
 function syncSeg(){
+  $("#proto2048").setAttribute("aria-pressed", String(protocol === "p2048"));
+  $("#proto1536").setAttribute("aria-pressed", String(protocol === "p1536"));
   $("#modeOverall").setAttribute("aria-pressed", String(chartMode === "overall"));
   $("#modeBands").setAttribute("aria-pressed", String(chartMode === "bands"));
 }
+$("#proto2048").addEventListener("click", () => { protocol = "p2048"; syncSeg(); renderBars(); renderScatter(); renderTable(); });
+$("#proto1536").addEventListener("click", () => { protocol = "p1536"; syncSeg(); renderBars(); renderScatter(); renderTable(); });
+$("#modeOverall").addEventListener("click", () => { chartMode = "overall"; syncSeg(); renderBars(); });
+$("#modeBands").addEventListener("click", () => { chartMode = "bands"; syncSeg(); renderBars(); });
 $("#copyEval").addEventListener("click", async (e) => {
   try {
-    await navigator.clipboard.writeText($("#evalCmd").innerText.replace(/<your-hf-adapter-repo>/g, "<your-hf-adapter-repo>"));
+    await navigator.clipboard.writeText($("#evalCmd").innerText);
     e.target.textContent = "Copied ✓";
   } catch { e.target.textContent = "Select & copy"; }
   setTimeout(() => { e.target.textContent = "Copy"; }, 1800);
 });
+$("#liveBtn").addEventListener("click", runLive);
 
 /* ---------- theme ---------- */
 const themeBtn = $("#themeBtn");
@@ -840,8 +1232,9 @@ themeBtn.addEventListener("click", () =>
 /* ---------- init ---------- */
 renderBars();
 renderScatter();
-renderHist();
 renderTable();
+renderLadder();
+initExamples();
 </script>
 </body>
 </html>

@@ -6,7 +6,7 @@
 - Model: google/gemma-4-26B-A4B-it
 - Category (optimization tracks): none
 - Reference row (optimization tracks): none
-- Best-use tracks: modal, white-circle, openrouter, lovable
+- Best-use tracks: modal, white-circle, openrouter, lovable, nebius, firecrawl
 - Team lead: @DevvGwardo
 - Branch of the public fork that holds the final code: work
 
@@ -16,7 +16,7 @@ We post-trained `google/gemma-4-26B-A4B-it` with WhiteCircle Halo 1.3.0 using fo
 
 A controlled A/B on 864 rows per arm showed what WhiteCircle ranking buys. On the judge-facing protocol the ranked arm reached **`53.57% ± 2.52%`** (`29/32/29`, `no_code 36.91%`) against the uniform-random execution arm's `48.81% ± 0.84%` (`27/28/27`, `no_code 38.69%`), i.e. **+4.76 pts** for ranking the same rows. That arm is a higher official number than the promoted 2,402-row champion, so it was merged and taken through the full gate rather than left as a bare number: on the merged checkpoint it reproduces `53.57% ± 2.52%` exactly, but it falls to **`40.48% ± 1.68%`** (`22/24/22`) at 1536 tokens and to **`94.0%`** (`47/50`) on GSM8K, below the `96.0%` non-regression floor. It is therefore recorded as a measured, rejected challenger and the fully evaluated 2,402-row configuration stays promoted. The local selection split reverses the ordering (`77.50%` vs `79.83%`), which is why selection is treated as a checkpoint-ranking tool and not as evidence about data quality. Learning-rate was the sensitive knob at this data size (`1e-5` `79.67%`, `2e-5` `77.67%`, `7e-6` `76.83%` on the selection split) and neither checkpoint soup (`78.17%`) beat the best single checkpoint, so no soup ships. Contamination was audited against both the selection split and the held-out test set: `PASS`, 0 exact matches, 0 8-gram near-duplicates, `max_containment = 0.0`. GSM8K general-capability non-regression (`test`, `n=50`, greedy) is `96.0%`, equal to the base model.
 
-Modal ran all training, rollout and evaluation compute; WhiteCircle Halo ran training and policy scoring across `r2`/`r3`/`r4`/`r5`; OpenRouter and Mistral supplied hard-band compact-plan teachers; Lovable hosts the interactive writeup.
+Modal ran all training, rollout and evaluation compute; WhiteCircle Halo ran training and policy scoring across `r2`/`r3`/`r4`/`r5`; OpenRouter and Mistral supplied hard-band compact-plan teachers; Nebius Token Factory supplied hint-conditioned solves on zero-pass hard problems (14 attempts, 4 conversions); Firecrawl fetched Codeforces editorials for the misses (23 requests); Lovable hosts the interactive writeup. Baseten was attempted for the live writeup tester, but the available key cannot manage models in the team (`HTTP 403`), so no Baseten compute was used. Agent session trajectories are submitted as `trajectories.tar.gz` (16 sessions, secret-scanned).
 
 ## Result
 

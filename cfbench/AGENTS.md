@@ -6,10 +6,10 @@
 
 ---
 
-## Current Status (Updated: 2026-12-07)
+## Current Status (Updated: 2026-12-08)
 
 - **Track:** `ft-gemma` | **Base Model:** `google/gemma-4-26B-A4B-it` | **Hardware:** Modal `1x H200`
-- **Partner Tracks:** `modal`, `white-circle`, `openrouter`, `lovable`, plus `firecrawl` and `nebius` earned in Phase 2 (see [Phase 2 → Gate 2 PASS](#phase-2--gate-2-pass-r5-scoring-editorial-mining-phase-3-datasets))
+- **Partner Tracks:** `modal`, `white-circle`, `openrouter`, `lovable`, plus `firecrawl` and `nebius` earned in Phase 2 and now listed in `competition/submission.yaml` (see [Phase 2 → Gate 2 PASS](#phase-2--gate-2-pass-r5-scoring-editorial-mining-phase-3-datasets) and [Phase 5](#phase-5--baseten-blocked-writeup-trajectories-docs))
 - **Team Lead (GitHub):** `@DevvGwardo` (verified via `gh api user`) | **HF Namespace:** `DevGwardo` (public repos live!)
 - **Cutoff:** **Dec 13, 2026, 11:59 PM PT** (Dec 14, 7:59 AM UTC; extended from Dec 10 in `halo/competition` tip) — push nothing after cutoff to GitHub or HuggingFace.
 - **Current Best Checkpoint:** **`sft-v8-onpolicy` Epoch 2 (`checkpoint-590`)** — promoted at Gate 3 on 2026-12-07; the previous champion `sft-v7-onpolicy` Ep2 (`checkpoint-250`) stays recorded below
@@ -344,6 +344,41 @@ merged `/mnt/halo/checkpoints/cfbench-sft-v8-wc-merged`.
 
 ---
 
+## Phase 5 → Baseten blocked, writeup, trajectories, docs
+
+Completed 2026-12-08. No number here is estimated: the permission errors were observed live, and the archive measurements are byte counts.
+
+### Baseten deployment (blocked at account permissions, 0 GPU consumed)
+
+- Credentials: `baseten-secret` (`BASETEN_API_KEY`) on Modal; no key is written to any file.
+- Readable: `GET /v1/organizations/me` → org `DevGwardo` (`BnE3bZq`); `GET /v1/teams` → `DevGwardo` (`31vg213`); `GET /v1/models` → `{"models": []}`.
+- Denied with `403 PERMISSION_DENIED: Authorization error`: `GET /v1/instance_types`, `GET /v1/instance_type_prices`, `GET /v1/secrets`, `POST /v1/secrets`.
+- A minimal CLI push was attempted to separate "no quota" from "no permission": Baseten CLI `v1.10.0` (Linux binary) in a Modal container, a public `Qwen/Qwen2.5-0.5B-Instruct` vLLM Truss on one L4. It fails before scheduling:
+  `prepare model upload: baseten API error (HTTP 403): {"code": "PERMISSION_DENIED", "message": "You do not have permission to manage models in this team."}`
+- Consequence: **no deployment, no endpoint URL, no smoke test**. `baseten` stays out of `partner_tracks` / `partner.used`; the writeup's live tester ships with verified pre-loaded outputs and a client-side endpoint/key form. To unblock, the team needs a key with model-management permission (and secret-creation permission for the private weights auth).
+- Nothing was faked or pre-filled: the merged checkpoint was not staged to Hugging Face, because a private-weights deployment cannot exist without the denied secret.
+
+### Interactive writeup (`cfbench/writeup_explorer.html`)
+
+- Rebuilt as a self-contained page (inline CSS/JS, no external dependencies) around the Phase 4 results: the `sft-v8` champion at `2048` and the `1536` trade-off, the monotonic STaR ladder, the `sft-v5` vs `sft-v6` scratchpad proof, the three offline-GRPO negatives, the `val_200` + vLLM Gate 1 harness table, the controlled WhiteCircle A/B with the honest non-promotion of `ab-arm-wc`, and the Track 2 cross-architecture summary (`gpt-oss-20b` + the Inkling Gate 4 failure).
+- Interactive: protocol toggle (`2048`/`1536`), overall/band chart modes, run spotlighting, tooltips, light/dark theme, and a **Base vs fine-tuned tester** with pre-loaded real completions plus a live OpenAI-compatible endpoint form. The API key field is client-side only: nothing is embedded, stored or logged.
+- Verified: JS parses (`node --check`), and a headless Chromium QA run (Playwright via the `qa` tool) over HTTP confirms the bar chart, scatter, ladder, table and the `2048`→`1536` toggle all render with **no console errors and no failed network requests**.
+
+### Agent trajectories (`trajectories.tar.gz`)
+
+- **17 files** (16 session JSONL + README): 14 T3 Code threads from `statev2.sqlite` (the White Circle Halo main thread, its two continuation threads including this Phase 5 session, and 11 delegated-task threads from Antigravity / Mistral Vibe / OpenCode / DeepSeek) + 2 OpenCode sessions from `opencode.db`.
+- Compact export: header, user/assistant messages, reasoning summaries and tool calls with truncated inputs/outputs. Encrypted reasoning blobs and bookkeeping are dropped.
+- Redaction: credential prefix families (`hf_`, `b10_`, `wc-`, `fc-`, `sk-`, `ak-`, `as-`, `nvapi-`, `v1.`, GitHub/GitLab/AWS/GCP/Slack/Stripe), bearer headers, private-key blocks, key/token/password assignments and e-mail addresses. The public Halo base-commit SHA is also replaced, because trufflehog's Circle detector reads any 40-hex string as a key.
+- `trufflehog filesystem` on the staged directory: **0 findings** (the only earlier hits were the two base-commit false positives). Independent regex verification pass: **0 matches**.
+- Archive: **`trajectories.tar.gz` 427,452 bytes** (< 10 MB, committed directly), **17 files**, extract-and-compare verified with **0 hash mismatches**.
+
+### Manifest & docs
+
+- `competition/submission.yaml`: `nebius` and `firecrawl` added to `partner_tracks`; `partner.used` names Nebius Token Factory and Firecrawl; `agents` gains `{name: "OpenCode", model: "SubQ Savant 1.4 Free"}`; `trajectories: ["trajectories.tar.gz"]`; `final_review` stays **`false`**; `writeup` stays empty until the page is hosted.
+- This file and `competition/SUBMISSION.md` carry the same Phase 5 facts.
+
+---
+
 ## Pre-Submission Compliance Checklist
 
 - [x] **Eval Output Path:** `cfbench/eval.py` defaults `--out` to `/tmp/cfbench_eval_results.json`.
@@ -351,6 +386,9 @@ merged `/mnt/halo/checkpoints/cfbench-sft-v8-wc-merged`.
 - [x] **Contamination Audit:** `PASS` against both `val_200` and `test_56` (`0` exact, `0` near-duplicates, `max_containment = 0.0` on all `2,402` rows).
 - [x] **General Non-Regression Audit:** GSM8K at the floor — Base `96.0%` (`48/50`) → `sft-v8-merged` `96.0%` (`48/50`), i.e. `2.0 pts` below `sft-v7`'s `98.0%` but unchanged from Base.
 - [x] **Acknowledgment & Private Push:** Confirmed `@DevvGwardo, 2026-12-06`; pushed to private `origin/work`.
+- [x] **Agent Trajectories:** `trajectories.tar.gz` (17 files, 427,452 bytes), `trufflehog` 0 findings, regex pass 0 matches, extract-and-hash verified.
+- [x] **Interactive Writeup Source:** `cfbench/writeup_explorer.html` rebuilt through Phase 4 and self-contained; hosting on Lovable/HF Space is still pending.
+- [ ] **Baseten (blocked):** key cannot manage models in the team (`HTTP 403`); no compute consumed, no endpoint. Needs a key with model-management permission.
 - [x] **Public HuggingFace Repos:** `DevGwardo/gemma-4-26b-a4b-cfbench` & `DevGwardo/halo-cfbench-gemma4-dataset` live public, still holding the `sft-v7` artifacts. The `sft-v8` upload is **not** published: that is the participant's call.
 - [ ] **Final Submission Steps (before Dec 13, 11:59 PM PT / Dec 14, 7:59 AM UTC):**
   - Publish `sft-v8-onpolicy` Ep2 to `DevGwardo/gemma-4-26b-a4b-cfbench` and the 2,402-row set to the dataset repo, on the participant's word (`cfbench/publish_hf_modal.py`).
@@ -358,4 +396,4 @@ merged `/mnt/halo/checkpoints/cfbench-sft-v8-wc-merged`.
   - Post on X linking writeup → set `finetune.post`.
   - Flip `final_review: true` and push final commit to `public` fork (`git push public work`).
   - Optional second-track hedge: `ft-inkling` on `thinkingmachines/Inkling-2-Mini` (`1× H200`, Day-1 gate probe on branch `ft-inkling`) — **chosen 2026-12-07**, subject to Gate 4 throughput.
-  - **Credit posture (2026-12-07):** low — one `1× H200` job at a time, smallest fan-out (`k=8`), no `4×`/`8×` multi-GPU runs, no Baseten deploy (so `baseten` stays out of `partner_tracks`).
+  - **Credit posture (2026-12-07):** low — one `1× H200` job at a time, smallest fan-out (`k=8`), no `4×`/`8×` multi-GPU runs, no Baseten deploy (so `baseten` stays out of `partner_tracks`) — the Phase 5 Baseten attempt was blocked by account permissions, not skipped ([Phase 5](#phase-5--baseten-blocked-writeup-trajectories-docs)).
