@@ -265,7 +265,7 @@
     <div class="kpis">
       <div class="kpi hot"><div class="n">51.19<small>% ± 2.23%</small></div><div class="l"><strong>Held-out pass rate at 2048 tokens</strong> (3 seeds, <code>27/29/30</code> of 56) vs Base 35.71% ± 1.46%: <strong>+15.48 pts</strong></div></div>
       <div class="kpi"><div class="n">+15.48<small> pts</small></div><div class="l"><strong>Over Base on the official protocol</strong>, <code>no_code</code> 60.12% → 35.71%, and 2000–2400 lifted from 0.00% to 15.69%</div></div>
-      <div class="kpi"><div class="n">96.0<small>% GSM8K</small></div><div class="l"><strong>General-capability floor held</strong> (48/50, greedy) — equal to Base, 2.0 pts below the previous champion's 98.0%</div></div>
+      <div class="kpi"><div class="n">96.0<small>% GSM8K</small></div><div class="l"><strong>General-capability floor held</strong> (48/50, greedy, 512-token protocol; 98.0% at 1024) - equal to Base, 2.0 pts below the previous champion's 98.0%</div></div>
       <div class="kpi"><div class="n">0<small> contaminated</small></div><div class="l"><strong>Gate 2 PASS</strong> against both <code>val_200</code> and the held-out 56: 0 exact matches, 0 8-gram near-duplicates, <code>max_containment = 0.0</code> across 2,402 rows</div></div>
     </div>
   </header>
@@ -496,7 +496,7 @@
           <tr style="background:var(--good-bg)"><td><strong><code>test_56</code> (official <code>eval.py</code>, 2048)</strong></td><td><strong>53.57% ± 2.52%</strong> <span class="std">(29/32/29)</span></td><td>48.81% ± 0.84% <span class="std">(27/28/27)</span></td><td><strong>+4.76</strong></td></tr>
           <tr><td><code>no_code</code> at 2048</td><td><strong>36.91%</strong></td><td>38.69%</td><td>−1.78</td></tr>
           <tr><td>Official 1536</td><td>40.48% ± 1.68% <span class="std">(22/24/22)</span></td><td class="muted-cell">not gated</td><td>−2.38 vs champion</td></tr>
-          <tr><td>GSM8K (<code>n=50</code>, greedy)</td><td><strong>94.0%</strong> <span class="std">(47/50)</span></td><td class="muted-cell">not gated</td><td>below the 96.0% floor</td></tr>
+          <tr><td>GSM8K (<code>n=50</code>, greedy)</td><td><strong>94.0%</strong> <span class="std">(47/50)</span> at 512 tokens</td><td class="muted-cell">98.0% at 1024 (n=50); 97.5% at n=200</td><td>below the 96.0% floor at 512</td></tr>
         </tbody>
       </table>
     </div>
@@ -515,7 +515,8 @@
         <code>Gemma4ForConditionalGeneration</code> + <code>AutoProcessor</code> + the thinking-off template tail) and
         re-evaluated: the merged directory reproduces <strong>53.57% ± 2.52%</strong> exactly, so the number is the
         checkpoint's, not the harness's. But it also scores <strong>40.48% ± 1.68%</strong> at 1536 and
-        <strong>94.0%</strong> on GSM8K, below the <strong>96.0%</strong> general-capability floor. A higher headline on
+        <strong>94.0%</strong> on GSM8K at the 512-token protocol on which the floor was set (98.0% at n=50 and
+        97.5% at n=200 with 1024 tokens), below the <strong>96.0%</strong> general-capability floor. A higher headline on
         one budget does not justify a worse floor: <strong><code>sft-v8</code> stays champion</strong>.</p>
       </div>
     </div>
@@ -821,9 +822,10 @@ modal run cfbench/merge_ckpt_modal.py --tag sft-v8-merged \
           <tr><td class="plat-name">Baseten</td>
             <td>Attempted: a vLLM/Truss deployment of the merged <code>sft-v8</code> checkpoint for the live tester. <strong>No compute was consumed.</strong></td>
             <td><strong>Blocked by account permissions.</strong> The available key can read the account but cannot manage models (<code>HTTP 403 PERMISSION_DENIED: You do not have permission to manage models in this team</code> at <code>prepare model upload</code>) or create the <code>hf_access_token</code> secret. The tester therefore ships with verified pre-loaded outputs and accepts any endpoint you supply.</td></tr>
-          <tr><td class="plat-name">Lovable</td>
-            <td>Hosting for this interactive writeup: one self-contained HTML file, also importable into a Hugging Face Space.</td>
-            <td>The submission needs an openly accessible writeup; Lovable serves it at a public URL with no sign-in.</td></tr>
+          <tr><td class="plat-name">Hugging Face Spaces</td>
+            <td>Hosting for this interactive writeup: one self-contained HTML file served as a static Space at
+              <a href="https://huggingface.co/spaces/DevGwardo/halo-cfbench-writeup">huggingface.co/spaces/DevGwardo/halo-cfbench-writeup</a>.</td>
+            <td>The submission needs an openly accessible writeup; the static Space serves it at a public URL with no sign-in. No Lovable deployment was used.</td></tr>
         </tbody>
       </table>
     </div>
@@ -847,7 +849,7 @@ modal run cfbench/merge_ckpt_modal.py --tag sft-v8-merged \
           <li><strong>Selection noise.</strong> <code>val_200</code>'s mid bands sit near ceiling and rank checkpoints within ~1 pt; the 2 pt LR spread is only partly separable from noise at 3 seeds.</li>
           <li><strong>One base model, one eval set, inherited data distribution.</strong> Training data was generated by earlier checkpoints of this project, so <code>sft-v8</code> inherits their distribution. Nothing here tests a second Gemma base or another problem source; Track 2 is a different model and not a second sample of the same claim.</li>
           <li><strong>The WC A/B's reversal.</strong> <code>val_200</code> disagrees with the official protocol; we report both and do not claim WC ranking is uniformly better.</li>
-          <li><strong>The highest 2048 number was not promoted.</strong> <code>ab-arm-wc</code> (53.57%) fails GSM8K (94.0% &lt; 96.0%) and loses 2.38 pts at 1536.</li>
+          <li><strong>The highest 2048 number was not promoted.</strong> <code>ab-arm-wc</code> (53.57%) is 94.0% on the 512-token GSM8K protocol (98.0% at 1024), loses 2.38 pts at 1536, and ranks below <code>sft-v8</code> on <code>val_200</code> (77.50% vs 79.67%); the 2048 difference is inside the arms' combined spread.</li>
         </ul></div>
     </div>
   </section>
@@ -856,8 +858,8 @@ modal run cfbench/merge_ckpt_modal.py --tag sft-v8-merged \
     <p class="team">Team lead: @DevvGwardo</p>
     <p>Post-training <code>google/gemma-4-26B-A4B-it</code> with WhiteCircle Halo 1.3.0 · Held-out eval:
     <code>open-r1/codeforces</code> (verifiable, test) · 56 problems, 800–2400, 3 seeds · This page is a single
-    self-contained HTML file (inline CSS/JS, no external dependencies) — open it directly or import it into Lovable /
-    a Hugging Face Space.</p>
+    self-contained HTML file (inline CSS/JS, no external dependencies) — open it directly or view it at
+    <a href="https://huggingface.co/spaces/DevGwardo/halo-cfbench-writeup">huggingface.co/spaces/DevGwardo/halo-cfbench-writeup</a>.</p>
   </footer>
 </div>
 <div id="tooltip" role="tooltip"></div>
