@@ -44,10 +44,19 @@ def _parse_seeds(raw: str) -> list[int]:
     return seeds
 
 
-def _render_prompt(tok: Any, messages: list[dict[str, str]], reasoning_effort: str, assistant_turn_prefix: str) -> str:
-    """One conversation as the text the model generates from: the template's own render, plus the assistant turn's
-    opening marker, which this template leaves to the caller."""
-    template_kwargs = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
+def _render_prompt(
+    tok: Any,
+    messages: list[dict[str, str]],
+    reasoning_effort: str,
+    assistant_turn_prefix: str,
+    enable_thinking: str = "auto",
+) -> str:
+    """Render a conversation with the model's chat template."""
+    template_kwargs: dict[str, Any] = {}
+    if reasoning_effort:
+        template_kwargs["reasoning_effort"] = reasoning_effort
+    if enable_thinking in ("true", "false"):
+        template_kwargs["enable_thinking"] = enable_thinking == "true"
     return tok.apply_chat_template(
         messages, tokenize=False, add_generation_prompt=True, **template_kwargs
     ) + assistant_turn_prefix
@@ -76,7 +85,7 @@ def _grade_job(job: tuple[int, str, list[dict[str, str]], float, int]) -> tuple[
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Judge-facing Codeforces evaluation")
-    ap.add_argument("--model", default="thinkingmachines/Inkling-2-Mini", help="HF model ID or local path")
+    ap.add_argument("--model", default="Qwen/Qwen3-1.7B", help="HF model ID or local path")
     ap.add_argument("--adapter", default="", help="Optional HF repo or local path to LoRA adapter")
     ap.add_argument("--min-rating", type=int, default=800)
     ap.add_argument("--max-rating", type=int, default=2400)
@@ -89,18 +98,24 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument(
         "--attn-implementation",
-        default="eager",
-        help="Transformers refuses sdpa for Inkling2Loop; eager is the stock path it accepts.",
+        default="sdpa",
+        help="Attention implementation passed to from_pretrained (sdpa, flash_attention_2, eager).",
     )
     ap.add_argument(
         "--reasoning-effort",
         default="",
-        help="Template value for the thinking-effort system turn; empty keeps the template's default (0.9).",
+        help="Optional template value for reasoning_effort.",
+    )
+    ap.add_argument(
+        "--enable-thinking",
+        default="auto",
+        choices=["auto", "true", "false"],
+        help="Optional Qwen3 template enable_thinking flag.",
     )
     ap.add_argument(
         "--assistant-turn-prefix",
-        default="<|message_model|>",
-        help="Text appended after the rendered conversation to open the assistant turn.",
+        default="",
+        help="Optional text appended after the rendered conversation to open the assistant turn.",
     )
     ap.add_argument("--out", default="/tmp/cfbench_eval_results.json")
     args = ap.parse_args()
@@ -160,7 +175,14 @@ def main() -> int:
     print(f"Model ready ({model_cls.__name__}) in {time.time() - t_load:.1f}s", flush=True)
 
     prompts = [
-        _render_prompt(tok, messages, args.reasoning_effort, args.assistant_turn_prefix) for messages in prompts
+        _render_prompt(
+            tok,
+            messages,
+            args.reasoning_effort,
+            args.assistant_turn_prefix,
+            args.enable_thinking,
+        )
+        for messages in prompts
     ]
     print(f"Rendered prompt 0 tail: {prompts[0][-160:]!r}", flush=True)
 
@@ -288,6 +310,7 @@ def main() -> int:
         "model": args.model,
         "adapter": args.adapter or None,
         "reasoning_effort": args.reasoning_effort or "template-default",
+        "enable_thinking": args.enable_thinking,
         "assistant_turn_prefix": args.assistant_turn_prefix,
         "attn_implementation": args.attn_implementation,
         "n_problems": n_problems,
