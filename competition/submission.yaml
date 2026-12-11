@@ -75,7 +75,7 @@ partner:
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
 final_review: true
-trajectories: []
+trajectories: ["trajectories.tar.gz"]
 builds_on:
   - "Qwen/Qwen3-1.7B"
   - "open-r1/codeforces"
