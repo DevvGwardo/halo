@@ -1,5 +1,11 @@
 # Run log — Qwen3-1.7B round 5 (Brev `halo-gemma-r2`, 1× H200 SXM)
 
+> **Status.** The submitted checkpoint is the published `DevGwardo/qwen3-1.7b-cfbench`, re-measured
+> here at five seeds. The round-5 arms below were measured on the Brev instance named above, which was
+> released before their adapters, rollouts and the blend could be published; the numbers stand as
+> measurements and none of them is part of the submission. The champion is the only arm whose weights
+> are public, so it is the only one the judges can rerun.
+
 Every number below comes from `cfbench/eval.py` on the 56 held-out problems of
 `open-r1/codeforces` (verifiable, test split), `max_new_tokens=2048`, `temperature=0.6`,
 `top_p=0.95`, `enable_thinking=false`, `max_tests=20`, **seeds 42–46** (5 seeds), `batch_size=56`.

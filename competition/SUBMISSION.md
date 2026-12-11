@@ -12,58 +12,61 @@
 
 ## What changed and why
 
-We post-train `Qwen/Qwen3-1.7B` with WhiteCircle Halo 1.3.0 on Codeforces, then average the
-weights of two independently trained arms into one checkpoint. The submitted model is a 0.65/0.35
-blend of the round-4 all-linear LoRA SFT arm (q/k/v/o/gate/up/down, `r=32`, `lora_alpha=64`,
-`use_rslora=true`, lr 1.5e-5 cosine, 2 epochs) and a round-5 offline GRPO arm trained on the
-published champion with a verifier reward.
+We post-train `Qwen/Qwen3-1.7B` with WhiteCircle Halo 1.3.0 on Codeforces with on-policy STaR LoRA
+SFT: completions sampled from our own policy, graded against the full official tests, deduplicated
+per problem, then used as the SFT target. The submitted checkpoint is the published
+`DevGwardo/qwen3-1.7b-cfbench`.
 
 Baseline probing set the protocol: with the default `enable_thinking=auto`, 91.07% of completions
-truncate inside `</think>` at 2048 tokens, so both sides are evaluated with `--enable-thinking false`.
+truncate inside the reasoning block at 2048 tokens, so both sides are evaluated with
+`--enable-thinking false`.
 
-Two findings drove the final choice.
+This revision re-measures the submission at **five seeds instead of three** and reports what that
+shows. At three seeds the checkpoint read 10.72% ± 2.53% against a 10.12% ± 0.84% base; at five seeds
+it reads 10.00% ± 2.14% against 10.35% ± 0.71%, because the seed-42 draw of 14.29% carried the earlier
+mean. We also trained four further arms under the same protocol — all-linear rather than
+attention-only adapters, 1,069 rows rather than 381, epoch 1 rather than epoch 2, and an offline
+GRPO stage — and every one lands between 8.93% and 10.71%. Pass rate on this 56-problem set is at a
+capacity floor for 1.7B without thinking, and we say so rather than claim a gain.
 
-First, **pass rate on this 56-problem set sits at a capacity floor for 1.7B without thinking.**
-Six arms — the original champion, four SFT variants (attention-only vs all-linear adapters, 381 vs
-1,069 deduped rows, epoch 1 vs 2) and a GRPO arm — all land between 8.93% and 10.71%, against a
-10.35% base. Scaling the rollout pool 4× moved nothing. We report that rather than the 3-seed
-number that flattered the champion.
-
-Second, **what training does move reliably is whether the model emits code at all.** Truncation
-without code falls from 8.21% (base) to 3.57% (champion), 0.00% (GRPO alone) and 1.07% (the blend).
-The blend keeps the base pass rate exactly, so the truncation gain costs nothing measurable.
+What the training does move reliably is **whether the model emits code at all**: completions with no
+code fall from 8.21% (base) to 3.57% (submitted). That effect is roughly seven times the width of
+the pass-rate noise band and reproduces seed to seed.
 
 ## Result
 
-Codeforces held-out pass rate and `no_code` truncation, 56 unseen chronological problems
-(`open-r1/codeforces`, verifiable, test split, 800–2400), `temperature=0.6`, `top_p=0.95`,
-`max_new_tokens=2048`, `enable_thinking=false`, `max_tests=20`, **seeds 42–46**, 1× H200.
+56 unseen chronological Codeforces problems (`open-r1/codeforces`, verifiable, test split, 800–2400),
+`max_new_tokens=2048`, `temperature=0.6`, `top_p=0.95`, `enable_thinking=false`, `max_tests=20`,
+**seeds 42–46**, 1× H200:
 
-| | base | submitted blend |
+| | base `Qwen/Qwen3-1.7B` | submitted |
 |---|---|---|
-| Pass rate | 10.35% ± 0.71 | **10.35% ± 0.71** |
-| `no_code` truncation | 8.21% | **1.07%** |
-| 800–1199 | 21.33% | 22.67% |
-| 1200–1599 | 8.00% | **10.00%** |
-| 1600–1999 | 5.71% | 1.43% |
-| 2000–2400 | 5.88% | 7.06% |
-| GSM8K (`n=50`, greedy) | 70.0% (35/50) | **72.0%** (36/50) |
+| Pass rate | 10.35% ± 0.71 | 10.00% ± 2.14 |
+| Per-seed pass rate | 10.71, 8.93, 10.71, 10.71, 10.71 | 14.29, 8.93, 8.93, 8.93, 8.93 |
+| `no_code` truncation | 8.21% | **3.57%** |
+| 800–1199 | 21.33% | 20.00% |
+| 1200–1599 | 8.00% | 8.00% |
+| 1600–1999 | 5.71% | 5.71% |
+| 2000–2400 | 5.88% | 5.88% |
+| GSM8K (`n=50`, greedy) | 70.0% (35/50) | 70.0% (35/50) |
 
-Per-seed pass rates, base: 10.71, 8.93, 10.71, 10.71, 10.71. Blend: 10.71, 10.71, 10.71, 10.71, 8.93.
-The blend is reported at parity on pass rate, not as a gain: +0.00 points, well inside the ±0.71 spread.
+The pass-rate difference is −0.35 points, inside both spreads: we report parity, not a gain. The
+measured contribution is the truncation reduction of 4.64 points.
 
 ## How to reproduce
 
 ```bash
-python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench-soup --max-new-tokens 2048 \
+python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench --max-new-tokens 2048 \
   --seeds 42,43,44,45,46 --temperature 0.6 --batch-size 56 --enable-thinking false
 ```
 
 Runs on 1× H200 in about 8 minutes inside `public.ecr.aws/whitecircle/halo:hopper-1.3.0`.
-Substitute `--model Qwen/Qwen3-1.7B` for the base rows. The blend itself is rebuilt from the two
-arms with `python3 cfbench/make_soup_r5.py --out <dir>` (weight average, no training, ~2 minutes).
+Substitute `--model Qwen/Qwen3-1.7B` for the base rows. Training reproduces with
+`python3 scripts/training/sft.py cfbench/configs/cfbench-qwen3-1.7b-sft.yaml` after
+`cfbench/gen_rollouts_brev.py` and `cfbench/build_qwen3_dataset_brev.py` regenerate the dataset;
+`cfbench/RUNLOG_R5.md` records the round-5 arms, their data volumes and every number above.
 
-## What it builds on
+## What builds on
 
 - `Qwen/Qwen3-1.7B`
 - `open-r1/codeforces`
@@ -71,13 +74,13 @@ arms with `python3 cfbench/make_soup_r5.py --out <dir>` (weight average, no trai
 
 ## Limits
 
-The 56-problem set resolves roughly ±1–2 points per arm at 5 seeds, so no arm in this work,
-including the submitted blend, demonstrates a pass-rate gain. The blend is at parity overall and
-trades the hardest band for the easier ones: 1600–1999 falls from 5.71% to 1.43% while 1200–1599
-rises from 8.00% to 10.00%. Truncation, not capability, is what the post-training changes.
-Observations this round: 600 problems produced 932 passing completions (19.4%) and 381 deduped
-rows; 2,423 problems produced 1,623 passing completions (16.7%) and 1,069 rows. Contamination
-audit PASS, 0 exact matches against the held-out split.
+The 56-problem set resolves about ±1–2 points per arm at five seeds. No arm we trained — including
+this checkpoint and a GRPO stage whose truncation reached 0.00% — clears that bar on pass rate, so
+the honest claim here is unchanged capability with less wasted budget, not a better solver. The
+1600–2400 bands are at the capacity floor for 1.7B without thinking. Round-5 artifacts (four extra
+arms, a weight blend that measured 10.35% ± 0.71% with 1.07% truncation) were produced on a Brev
+H200 that was released before they could be published, so they are reported as measurements in
+`cfbench/RUNLOG_R5.md` and are not part of the submitted checkpoint.
 
 ## Acknowledgment
 

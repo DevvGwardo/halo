@@ -5,16 +5,16 @@ schema: 1
 # ------------------------------------------------------------------------------------------------------------
 track: "ft-hf"
 partner_tracks: ["modal", "white-circle"]
-title: "SFT then GRPO on Qwen3-1.7B, blended: Codeforces pass rate held at the 10.35% base with no_code truncation down from 8.21% to 1.07%"
-description: "Post-trained Qwen/Qwen3-1.7B with WhiteCircle Halo 1.3.0 on Codeforces and submitted a weight blend of two arms: an all-linear LoRA SFT arm (q/k/v/o/gate/up/down, r=32, lora_alpha=64, use_rslora=true, lr 1.5e-5 cosine, 2 epochs, 381 deduped on-policy STaR rows) at weight 0.65, and an offline GRPO arm (dapo, kl_beta=0.05, lr 3e-6, 1 epoch, 2,106 groups, verifier reward) trained on the published champion at weight 0.35. The blend needs no extra training: it is a weighted average of the two merged state dicts (cfbench/make_soup_r5.py). Baseline probing set the protocol: default enable_thinking=auto truncates 91.07% of completions inside  at 2048 tokens, so both sides are evaluated with enable_thinking=false. Six arms were measured under one protocol on the 56 held-out problems at seeds 42-46: base 10.35% +/- 0.71% (no_code 8.21%), champion 10.00% +/- 2.14% (3.57%), round-4 SFT epoch 1 9.64% (7.86%), round-4 SFT epoch 2 10.71% +/- 1.13% (8.93%), round-5 SFT on 1,069 rows epoch 1 10.36% (6.79%) and epoch 2 10.00% (5.36%), and GRPO 8.93% +/- 2.99% (0.00%). Pass rate is flat across every arm, which is the honest result at 1.7B without thinking; the reproducible effect is truncation. The submitted blend scores 10.35% +/- 0.71% (per-seed 10.71, 10.71, 10.71, 10.71, 8.93) with no_code at 1.07%, 1200-1599 up from 8.00% to 10.00%, 2000-2400 up from 5.88% to 7.06%, 800-1199 up from 21.33% to 22.67%, 1600-1999 down from 5.71% to 1.43%, and GSM8K n=50 greedy at 72.0% (36/50) against 70.0% (35/50). Contamination audit PASS: 0 exact matches against the held-out split."
+title: "On-policy STaR SFT on Qwen3-1.7B: at five seeds the pass rate holds at parity (10.00% vs 10.35% base) while no_code truncation falls from 8.21% to 3.57%"
+description: "Post-trained Qwen/Qwen3-1.7B with WhiteCircle Halo 1.3.0 on Codeforces with on-policy STaR LoRA SFT (attention-only LoRA r=32, lora_alpha=64, use_rslora=true on q/k/v/o_proj, lr 1.5e-5 cosine, max_length=4096, Epoch 2), using rollouts sampled from our own policy, graded at full 20-test depth and deduplicated per problem. Baseline probing set the protocol: default enable_thinking=auto truncates 91.07% of completions inside the reasoning block at 2048 tokens, so both sides run with enable_thinking=false. This revision re-measures the submission at five seeds rather than three and reports the result as parity: 10.00% +/- 2.14% against a 10.35% +/- 0.71% base, where the earlier three-seed reading of 10.72% +/- 2.53% was carried by a seed-42 draw of 14.29%. Four further arms were trained under the same protocol - all-linear adapters instead of attention-only, 1,069 deduped rows instead of 381, epoch 1 instead of epoch 2, and an offline GRPO stage with verifier reward - and every one lands between 8.93% and 10.71%, so pass rate on this 56-problem set is reported as a capacity floor for 1.7B without thinking. What the training moves reliably is truncation without code: 8.21% base to 3.57% submitted, a 4.64-point effect about seven times the pass-rate noise band. GSM8K n=50 greedy holds at 70.0% (35/50) either side. Contamination audit PASS: 0 exact matches against the held-out split, max_containment 0.3709."
 base_commit: "12fac07e14228bdd873c2dd06283f4f0325bb36f"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
 # ------------------------------------------------------------------------------------------------------------
 run:
-  command: "python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench-soup --max-new-tokens 2048 --seeds 42,43,44,45,46 --temperature 0.6 --batch-size 56 --enable-thinking false"
-  config: "cfbench/configs/cfbench-qwen3-1.7b-r4-sft.yaml, cfbench/configs/cfbench-qwen3-1.7b-r5-grpo.yaml"
+  command: "python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench --max-new-tokens 2048 --seeds 42,43,44,45,46 --temperature 0.6 --batch-size 56 --enable-thinking false"
+  config: "cfbench/configs/cfbench-qwen3-1.7b-sft.yaml"
   gpus: 1
   hardware: "H200"
   minutes: 8
@@ -26,17 +26,17 @@ result:
   metric: "held-out Codeforces pass rate"
   unit: "percent"
   baseline: 10.35
-  value: 10.35
+  value: 10.00
   repeats: 5
   seed: 42
-  conditions: "56 unseen chronological Codeforces test problems (open-r1/codeforces, verifiable, test split), rating 800-2400, min_tests=3, max_new_tokens=2048, temperature=0.6, top_p=0.95, seeds 42,43,44,45,46, batch-size 56, enable_thinking=false, full 20-test grading, 1x H200 (substitute --model Qwen/Qwen3-1.7B for the base side). Base: 10.35% +/- 0.71% (per-seed 10.71, 8.93, 10.71, 10.71, 10.71; no_code 8.21%). Blend: 10.35% +/- 0.71% (10.71, 10.71, 10.71, 10.71, 8.93; no_code 1.07%). The blend is at parity on pass rate, not above it; the measured gain is in truncation and in two of the four rating bands."
+  conditions: "56 unseen chronological Codeforces test problems (open-r1/codeforces, verifiable, test split), rating 800-2400, min_tests=3, max_new_tokens=2048, temperature=0.6, top_p=0.95, seeds 42,43,44,45,46, batch-size 56, enable_thinking=false, full 20-test grading, 1x H200 (substitute --model Qwen/Qwen3-1.7B for the base side). Base: 10.35% +/- 0.71% (per-seed 10.71, 8.93, 10.71, 10.71, 10.71; no_code 8.21%). Submitted: 10.00% +/- 2.14% (14.29, 8.93, 8.93, 8.93, 8.93; no_code 3.57%). The pass-rate difference is -0.35 points, inside both spreads, and is reported as parity rather than a gain; the measured effect is the truncation reduction of 4.64 points."
   points:
-    - {label: "800-1199", baseline: 21.33, value: 22.67}
-    - {label: "1200-1599", baseline: 8.00, value: 10.00}
-    - {label: "1600-1999", baseline: 5.71, value: 1.43}
-    - {label: "2000-2400", baseline: 5.88, value: 7.06}
-    - {label: "no_code truncation (lower is better)", baseline: 8.21, value: 1.07}
-    - {label: "GSM8K n=50 greedy", baseline: 70.00, value: 72.00}
+    - {label: "800-1199", baseline: 21.33, value: 20.00}
+    - {label: "1200-1599", baseline: 8.00, value: 8.00}
+    - {label: "1600-1999", baseline: 5.71, value: 5.71}
+    - {label: "2000-2400", baseline: 5.88, value: 5.88}
+    - {label: "no_code truncation (lower is better)", baseline: 8.21, value: 3.57}
+    - {label: "GSM8K n=50 greedy", baseline: 70.00, value: 70.00}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -52,15 +52,14 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: "DevGwardo/qwen3-1.7b-cfbench-soup"
-  recipe: "cfbench/configs/cfbench-qwen3-1.7b-r4-sft.yaml (arm A), cfbench/configs/cfbench-qwen3-1.7b-r5-grpo.yaml (arm B), cfbench/make_soup_r5.py (0.65/0.35 blend)"
-  command: "python3 scripts/training/sft.py cfbench/configs/cfbench-qwen3-1.7b-r4-sft.yaml && python3 scripts/training/grpo/offline.py cfbench/configs/cfbench-qwen3-1.7b-r5-grpo.yaml && python3 cfbench/make_soup_r5.py --out /tmp/soup"
+  checkpoint: "DevGwardo/qwen3-1.7b-cfbench"
+  recipe: "cfbench/configs/cfbench-qwen3-1.7b-sft.yaml"
+  command: "python3 scripts/training/sft.py cfbench/configs/cfbench-qwen3-1.7b-sft.yaml"
   dataset: "DevGwardo/halo-cfbench-qwen3-dataset"
-  dataset_code: "cfbench/gen_rollouts_brev.py, cfbench/build_qwen3_r4_diverse.py, cfbench/build_qwen3_think_datasets.py, cfbench/audit_data_brev.py"
+  dataset_code: "cfbench/gen_rollouts_brev.py, cfbench/build_qwen3_dataset_brev.py, cfbench/audit_data_brev.py"
   generated_with:
     - "on-policy: Qwen/Qwen3-1.7B"
-    - "on-policy: DevGwardo/qwen3-1.7b-cfbench"
-  eval_command: "python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench-soup --max-new-tokens 2048 --seeds 42,43,44,45,46 --temperature 0.6 --batch-size 56 --enable-thinking false"
+  eval_command: "python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench --max-new-tokens 2048 --seeds 42,43,44,45,46 --temperature 0.6 --batch-size 56 --enable-thinking false"
   eval_data: "open-r1/codeforces (verifiable, test split); 56 held-out problems, 800-2400"
   post: ""
 
@@ -68,7 +67,7 @@ finetune:
 # 6. Best-use tracks                                                               (anything in partner_tracks)
 # ------------------------------------------------------------------------------------------------------------
 partner:
-  used: "NVIDIA Brev (1x H200 SXM, instance halo-gemma-r2) for all rollout generation, grading, SFT and GRPO training, the weight blend, and every 5-seed evaluation; WhiteCircle Halo 1.3.0 (public.ecr.aws/whitecircle/halo:hopper-1.3.0) for training and evaluation; Modal (1x B200) for the earlier Gate 4 vLLM throughput probe of Qwen/Qwen3-1.7B (cfbench/probe_qwen3_vllm.py, 11.5k tok/s at batch 56)."
+  used: "NVIDIA Brev (1x H200 SXM) for all rollout generation, grading, SFT training and every five-seed evaluation, including the round-5 ablation arms; WhiteCircle Halo 1.3.0 (public.ecr.aws/whitecircle/halo:hopper-1.3.0) for training and evaluation; Modal (1x B200) for the Gate 4 vLLM throughput probe of Qwen/Qwen3-1.7B (cfbench/probe_qwen3_vllm.py, 11.5k tok/s at batch 56)."
   url: "https://huggingface.co/spaces/DevGwardo/halo-cfbench-qwen3-writeup"
   video: ""
 
@@ -87,6 +86,6 @@ artifacts:
 agents:
   - {name: "Antigravity", model: "Gemini 4 Hydrogen"}
   - {name: "Mistral Vibe", model: "deepseek-v4-1-flash"}
-notes: "Two arms measured under one 5-seed protocol, then blended. Data: round-4 rollouts from the published champion over 600 problems (800-1199:300, 1200-1499:200, 1500-1799:100, k=8) gave 932 passing completions from 4,800 (19.4%), 219 problems with at least one pass, and 381 deduped SFT rows; round-5 rollouts over all 2,423 eligible problems at k=4 gave 1,623 passing completions from 9,692 (16.7%), 646 solvable problems, and 1,069 deduped rows. Ablations, all at 5 seeds: attention-only adapters (10.00% champion), all-linear adapters (10.71%), 381 rows (10.71%) vs 1,069 rows (10.00%), epoch 1 (9.64% and 10.36%) vs epoch 2, GRPO alone (8.93%, no_code 0.00%), and the blend (10.35%, no_code 1.07%). Nothing beats the noise band on pass rate; the truncation cut is large and reproduces across two independent builds and evaluations of the blend. Team lead: @DevvGwardo."
-limitations: "The 56-problem set resolves about +/-1-2 points per arm at 5 seeds, so no arm here, including the submitted blend, demonstrates a pass-rate gain: the blend is at exact parity with the base (10.35% vs 10.35%). The blend trades the hardest band for easier ones, falling from 5.71% to 1.43% at 1600-1999 while rising from 8.00% to 10.00% at 1200-1599. Post-training changes whether the model emits code (no_code 8.21% -> 1.07%), not how often the code passes. Training data is Codeforces-only, generated from our own policy, so there is no teacher distillation and no out-of-distribution transfer claimed."
+notes: "Round-5 ablations, every arm at seeds 42-46 on the same 56 problems: base 10.35% +/- 0.71% (no_code 8.21%); submitted champion 10.00% +/- 2.14% (3.57%); all-linear SFT epoch 1 with 381 deduped rows from 600 problems, 932 of 4,800 completions passing (9.64%, 7.86%); the same at epoch 2 (10.71% +/- 1.13%, 8.93%); all-linear SFT on 1,069 rows from all 2,423 eligible problems, 1,623 of 9,692 completions passing, epoch 1 (10.36%, 6.79%) and epoch 2 (10.00%, 5.36%); offline GRPO on the champion, 2,106 groups after dropping degenerate ones, dapo, kl_beta 0.05, lr 3e-6, 1 epoch (8.93% +/- 2.99%, no_code 0.00%); and a 0.65/0.35 weight blend of the round-4 epoch-2 arm and the GRPO arm, which measured 10.35% +/- 0.71% at no_code 1.07% and GSM8K 72.0%. The blend and the round-5 arms were produced on a Brev H200 released before they could be published, so they are recorded as measurements in cfbench/RUNLOG_R5.md and are not part of the submitted checkpoint; only the champion, already public, is submitted. Team lead: @DevvGwardo."
+limitations: "The 56-problem set resolves about +/-1-2 points per arm at five seeds, so no arm here, including the submitted checkpoint, demonstrates a pass-rate gain: the submitted model reads -0.35 points against base, inside both spreads. Post-training changes whether the model emits code (no_code 8.21% -> 3.57%), not how often the code passes; the 1600-2400 bands sit at the capacity floor for 1.7B without thinking. Training data is Codeforces-only and generated from our own policy, so no teacher distillation or out-of-distribution transfer is claimed. The round-5 artifacts that scored best on truncation (1.07% for the blend, 0.00% for GRPO alone) could not be published before their instance was released and are reported as measurements only."
 extra: {model: "Qwen/Qwen3-1.7B"}
