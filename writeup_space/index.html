@@ -37,45 +37,51 @@
     <p class="sub">Post-training a compact 1.7B model with WhiteCircle Halo 1.3.0 on NVIDIA H200 (Brev) and evaluating on 56 unseen chronological Codeforces problems (<code>open-r1/codeforces</code>).</p>
 
     <div class="grid">
-      <div class="kpi"><div class="label">Held-Out Pass Rate</div><div class="val">10.72%</div><div class="delta">+0.60 pts vs base (10.12%)</div></div>
-      <div class="kpi"><div class="label">no_code Truncation</div><div class="val">4.17%</div><div class="delta">-4.76 pts vs base (8.93%)</div></div>
-      <div class="kpi"><div class="label">Easy Band (800-1199)</div><div class="val">24.45%</div><div class="delta">+4.45 pts vs base (20.00%)</div></div>
+      <div class="kpi"><div class="label">Held-Out Pass Rate</div><div class="val">10.00%</div><div class="delta">at parity with base (10.35%)</div></div>
+      <div class="kpi"><div class="label">no_code Truncation</div><div class="val">3.57%</div><div class="delta">-4.64 pts vs base (8.21%)</div></div>
+      <div class="kpi"><div class="label">Easy Band (800-1199)</div><div class="val">20.00%</div><div class="delta">at parity with base (21.33%)</div></div>
       <div class="kpi"><div class="label">Contamination Audit</div><div class="val">PASS</div><div class="delta">0 exact matches</div></div>
     </div>
 
     <section>
       <h2>1. What We Did and Why</h2>
-      <p>Following the Gate 4 pivot from <code>Inkling-2-Mini</code> (unsupported in the competition vLLM image and 42.5 tok/s eager), we targeted a compliant &lt;4B HuggingFace model (<code>Qwen/Qwen3-1.7B</code>) in the <code>ft-hf</code> track. Baseline probing immediately revealed a thinking-budget failure mode: with default <code>enable_thinking=auto</code>, <code>Qwen3-1.7B</code> spent the entire 2048-token budget inside <code>&lt;think&gt;</code> and hit <strong>91.07% <code>no_code</code> truncation</strong> (8.93% pass rate). Setting <code>enable_thinking=false</code> on both base and fine-tuned models cut base truncation to 8.93% and established a clean 3-seed baseline of <strong>10.12% &plusmn; 0.84%</strong>.</p>
+      <p>Following the Gate 4 pivot from <code>Inkling-2-Mini</code> (unsupported in the competition vLLM image and 42.5 tok/s eager), we targeted a compliant &lt;4B HuggingFace model (<code>Qwen/Qwen3-1.7B</code>) in the <code>ft-hf</code> track. Baseline probing immediately revealed a thinking-budget failure mode: with default <code>enable_thinking=auto</code>, <code>Qwen3-1.7B</code> spent the entire 2048-token budget inside <code>&lt;think&gt;</code> and hit <strong>91.07% <code>no_code</code> truncation</strong> (8.93% pass rate). Setting <code>enable_thinking=false</code> on both base and fine-tuned models cut base truncation to 8.21% and established a clean 5-seed baseline of <strong>10.35% &plusmn; 0.71%</strong>.</p>
+      <p>That baseline is measured at five seeds, not three. At three seeds the winner read 10.72% &plusmn; 2.53% against 10.12% &plusmn; 0.84%; at five seeds it reads 10.00% &plusmn; 2.14% against 10.35% &plusmn; 0.71%, because the seed-42 draw of 14.29% carried the three-seed mean. We report the five-seed number and call the pass rate a parity result.</p>
       <p>We then trained <code>Qwen/Qwen3-1.7B</code> with Halo 1.3.0 LoRA SFT (<code>r=32</code>, <code>lora_alpha=64</code>, <code>use_rslora=true</code> on <code>q/k/v/o_proj</code>, <code>lr=1.5e-5</code> cosine, 2 epochs / <code>checkpoint-100</code>) on <strong>405 pure on-policy passing completions</strong> sampled at <code>k=4</code> across 500 unseen training problems (<code>800-1599</code>) and graded at full 20-test depth.</p>
     </section>
 
     <section>
-      <h2>2. Results &amp; Controlled Ablations (56 Held-Out Problems, 3 Seeds)</h2>
+      <h2>2. Results &amp; Controlled Ablations (56 Held-Out Problems)</h2>
+      <p>Rows marked <em>5 seeds</em> are the seeds 42-46 re-measurement the submission reports; the other rows are round-2 ablations measured at three seeds and kept as recorded.</p>
       <table>
         <thead>
           <tr><th>Configuration</th><th class="num">Pass Rate</th><th class="num">no_code</th><th class="num">800-1199</th><th class="num">Mean Tokens</th></tr>
         </thead>
         <tbody>
           <tr><td>Base (<code>enable_thinking=auto</code>, s42)</td><td class="num">8.93%</td><td class="num">91.07%</td><td class="num">26.67%</td><td class="num">1962.1</td></tr>
-          <tr><td>Base (<code>enable_thinking=false</code>, 3 seeds)</td><td class="num">10.12% &plusmn; 0.84%</td><td class="num">8.93%</td><td class="num">20.00%</td><td class="num">522.1</td></tr>
-          <tr><td>Distill (2,402 Gemma-4 rows + 103 on-policy)</td><td class="num">8.33% &plusmn; 0.84%</td><td class="num">13.09%</td><td class="num">24.45%</td><td class="num">985.1</td></tr>
-          <tr><td>AST-stripped code-only (800 + 160 on-policy)</td><td class="num">5.36% &plusmn; 1.46%</td><td class="num">1.79%</td><td class="num">15.55%</td><td class="num">280.8</td></tr>
-          <tr><td>Stage 2 Halo DPO (144 pairs on r2-ep2)</td><td class="num">9.52% &plusmn; 0.84%</td><td class="num">8.93%</td><td class="num">24.44%</td><td class="num">524.1</td></tr>
-          <tr><td><strong>Winner: Pure On-Policy STaR SFT (r2-ep2, 405 rows)</strong></td><td class="num"><strong>10.72% &plusmn; 2.53%</strong></td><td class="num"><strong>4.17%</strong></td><td class="num"><strong>24.45%</strong></td><td class="num"><strong>453.2</strong></td></tr>
+          <tr><td>Base (<code>enable_thinking=false</code>, 5 seeds)</td><td class="num">10.35% &plusmn; 0.71%</td><td class="num">8.21%</td><td class="num">21.33%</td><td class="num">&mdash;</td></tr>
+          <tr><td>Distill (2,402 Gemma-4 rows + 103 on-policy, 3 seeds)</td><td class="num">8.33% &plusmn; 0.84%</td><td class="num">13.09%</td><td class="num">24.45%</td><td class="num">985.1</td></tr>
+          <tr><td>AST-stripped code-only (800 + 160 on-policy, 3 seeds)</td><td class="num">5.36% &plusmn; 1.46%</td><td class="num">1.79%</td><td class="num">15.55%</td><td class="num">280.8</td></tr>
+          <tr><td>Stage 2 Halo DPO (144 pairs on r2-ep2, 3 seeds)</td><td class="num">9.52% &plusmn; 0.84%</td><td class="num">8.93%</td><td class="num">24.44%</td><td class="num">524.1</td></tr>
+          <tr><td><strong>Submitted: Pure On-Policy STaR SFT (r2-ep2, 405 rows, 5 seeds)</strong></td><td class="num"><strong>10.00% &plusmn; 2.14%</strong></td><td class="num"><strong>3.57%</strong></td><td class="num"><strong>20.00%</strong></td><td class="num"><strong>&mdash;</strong></td></tr>
+          <tr><td>All-linear LoRA, same 381 rows (5 seeds)</td><td class="num">10.71% &plusmn; 1.13%</td><td class="num">8.93%</td><td class="num">22.67%</td><td class="num">&mdash;</td></tr>
+          <tr><td>All-linear LoRA, 1,069 rows from all 2,423 eligible problems (5 seeds)</td><td class="num">10.00% &plusmn; 1.82%</td><td class="num">5.36%</td><td class="num">22.67%</td><td class="num">&mdash;</td></tr>
+          <tr><td>Offline GRPO on the champion, 2,106 groups (5 seeds)</td><td class="num">8.93% &plusmn; 2.99%</td><td class="num">0.00%</td><td class="num">20.00%</td><td class="num">&mdash;</td></tr>
         </tbody>
       </table>
+      <p>Squaring the two axes: every arm sits within the &plusmn;1-2 point noise band on pass rate, so no arm demonstrates a gain, while truncation without code falls from 8.21% to 3.57% for the submitted checkpoint and to 0.00% for the GRPO arm alone. The round-5 arms were measured on a Brev instance released before their adapters could be published, so they are records here and not part of the submitted checkpoint; only the published <code>DevGwardo/qwen3-1.7b-cfbench</code> can be rerun.</p>
     </section>
 
     <section>
       <h2>3. How to Reproduce</h2>
-      <pre>python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --batch-size 56 --enable-thinking false</pre>
-      <p>Substitute <code>--model Qwen/Qwen3-1.7B</code> for the base model. Runs on 1&times; H200 in ~4 minutes inside <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>.</p>
+      <pre>python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench --max-new-tokens 2048 --seeds 42,43,44,45,46 --temperature 0.6 --batch-size 56 --enable-thinking false</pre>
+      <p>Substitute <code>--model Qwen/Qwen3-1.7B</code> for the base model. Runs on 1&times; H200 in ~8 minutes inside <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>.</p>
     </section>
 
     <section>
       <h2>4. Platforms Used &amp; Third-Party Materials</h2>
       <ul>
-        <li><strong>NVIDIA Brev (1&times; H200 SXM):</strong> Ran all rollout generation, verification, Halo 1.3.0 LoRA SFT/DPO, checkpoint merging, and 3-seed evaluations inside <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>.</li>
+        <li><strong>NVIDIA Brev (1&times; H200 SXM):</strong> Ran all rollout generation, verification, Halo 1.3.0 LoRA SFT/DPO, checkpoint merging, and five-seed evaluations inside <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>.</li>
         <li><strong>WhiteCircle Halo 1.3.0:</strong> SFT and DPO training framework (<code>scripts/training/sft.py</code>, <code>scripts/training/preference/dpo.py</code>).</li>
         <li><strong>Modal (1&times; B200):</strong> Ran the Gate 4 vLLM throughput probe for <code>Qwen/Qwen3-1.7B</code> (<code>cfbench/probe_qwen3_vllm.py</code>, 11.5k tok/s @ batch 56).</li>
         <li><strong>Hugging Face:</strong> Hosts <code>DevGwardo/qwen3-1.7b-cfbench</code>, <code>DevGwardo/halo-cfbench-qwen3-dataset</code>, and this Space. Builds on <code>Qwen/Qwen3-1.7B</code> and <code>open-r1/codeforces</code>.</li>
