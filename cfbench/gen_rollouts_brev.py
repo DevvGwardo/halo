@@ -57,6 +57,8 @@ def main() -> int:
     ap.add_argument("--top-p", type=float, default=0.95)
     ap.add_argument("--max-tests", type=int, default=20)
     ap.add_argument("--seed", type=int, default=20261210)
+    ap.add_argument("--enable-thinking", default="false", choices=["auto", "true", "false"])
+    ap.add_argument("--rollout-hint", default="", help="Optional hint appended to user prompt during generation only")
     ap.add_argument("--exclude-jsonl", default="", help="Optional val_200.jsonl path to exclude")
     ap.add_argument("--out", default="/data/rollouts_qwen3_r1.jsonl")
     args = ap.parse_args()
@@ -127,9 +129,18 @@ def main() -> int:
     model.eval()
 
     prompts_msgs = [verifier.build_prompt(r) for _, r in selected]
+    gen_msgs = prompts_msgs
+    if args.rollout_hint:
+        gen_msgs = [
+            [{"role": m["role"], "content": m["content"] + "\n\n" + args.rollout_hint} if m["role"] == "user" else m for m in msgs]
+            for msgs in prompts_msgs
+        ]
+    tpl_kwargs: dict[str, Any] = {}
+    if args.enable_thinking in ("true", "false"):
+        tpl_kwargs["enable_thinking"] = args.enable_thinking == "true"
     rendered = [
-        tok.apply_chat_template(m, tokenize=False, add_generation_prompt=True, enable_thinking=False)
-        for m in prompts_msgs
+        tok.apply_chat_template(m, tokenize=False, add_generation_prompt=True, **tpl_kwargs)
+        for m in gen_msgs
     ]
 
     # Expand k times per problem

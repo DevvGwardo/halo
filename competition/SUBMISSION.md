@@ -12,27 +12,56 @@
 
 ## What changed and why
 
-Following the Gate 4 pivot from `thinkingmachines/Inkling-2-Mini`, we post-trained `Qwen/Qwen3-1.7B` (`<4B`) with WhiteCircle Halo 1.3.0 on Codeforces using two rounds of pure on-policy STaR LoRA SFT (`405` verified passing completions sampled at `k=4` across 500 unseen `800–1599` training problems, graded at full 20-test depth). Baseline probing showed default `enable_thinking=auto` spends the 2048-token budget inside `<think>` (`91.07%` `no_code` truncation, `8.93%` pass rate), so both base and fine-tuned models are evaluated with `--enable-thinking false` (`8.93%` base truncation, `10.12% ± 0.84%` base pass rate). Training with attention-only LoRA (`r=32`, `lora_alpha=64`, `use_rslora=true` on `q/k/v/o_proj`, `lr=1.5e-5` cosine, Epoch 2 `checkpoint-100`) lifts held-out Codeforces pass rate to **`10.72% ± 2.53%`** (`8/56`, `5/56`, `5/56`), cuts `no_code` truncation in half (`8.93% → 4.17%`), and lifts `800–1199` from `20.00%` to **`24.45%`** (`+4.45 pts`) while preserving GSM8K (`70.0%` vs `70.0%` base). Model, dataset, and interactive writeup are public at `DevGwardo/qwen3-1.7b-cfbench`, `DevGwardo/halo-cfbench-qwen3-dataset`, and `https://huggingface.co/spaces/DevGwardo/halo-cfbench-qwen3-writeup`.
+We post-train `Qwen/Qwen3-1.7B` with WhiteCircle Halo 1.3.0 on Codeforces, then average the
+weights of two independently trained arms into one checkpoint. The submitted model is a 0.65/0.35
+blend of the round-4 all-linear LoRA SFT arm (q/k/v/o/gate/up/down, `r=32`, `lora_alpha=64`,
+`use_rslora=true`, lr 1.5e-5 cosine, 2 epochs) and a round-5 offline GRPO arm trained on the
+published champion with a verifier reward.
+
+Baseline probing set the protocol: with the default `enable_thinking=auto`, 91.07% of completions
+truncate inside `</think>` at 2048 tokens, so both sides are evaluated with `--enable-thinking false`.
+
+Two findings drove the final choice.
+
+First, **pass rate on this 56-problem set sits at a capacity floor for 1.7B without thinking.**
+Six arms — the original champion, four SFT variants (attention-only vs all-linear adapters, 381 vs
+1,069 deduped rows, epoch 1 vs 2) and a GRPO arm — all land between 8.93% and 10.71%, against a
+10.35% base. Scaling the rollout pool 4× moved nothing. We report that rather than the 3-seed
+number that flattered the champion.
+
+Second, **what training does move reliably is whether the model emits code at all.** Truncation
+without code falls from 8.21% (base) to 3.57% (champion), 0.00% (GRPO alone) and 1.07% (the blend).
+The blend keeps the base pass rate exactly, so the truncation gain costs nothing measurable.
 
 ## Result
 
-Held-out Codeforces pass rate (percent) on 56 unseen chronological test problems (`800–2400`, `temperature=0.6`, `top_p=0.95`, `seeds=42,43,44`, `enable_thinking=false`, 1× H200, `cfbench/eval.py`):
+Codeforces held-out pass rate and `no_code` truncation, 56 unseen chronological problems
+(`open-r1/codeforces`, verifiable, test split, 800–2400), `temperature=0.6`, `top_p=0.95`,
+`max_new_tokens=2048`, `enable_thinking=false`, `max_tests=20`, **seeds 42–46**, 1× H200.
 
-- **Overall:** Base `10.12% ± 0.84%` (`6/56`, `5/56`, `6/56`) → Fine-tuned **`10.72% ± 2.53%`** (`8/56`, `5/56`, `5/56`, `+0.60 pts`)
-- **`no_code` truncation:** `8.93%` → **`4.17%`** (`-4.76 pts`)
-- **`800–1199`:** `20.00%` → **`24.45%`** (`+4.45 pts`)
-- **`1200–1599`:** `6.67%` → `6.67%`
-- **`1600–1999`:** `7.14%` → `4.76%`
-- **`2000–2400`:** `5.88%` → `5.88%`
-- **GSM8K (`n=50`, greedy):** `70.0%` (`35/50`) → `70.0%` (`35/50`)
+| | base | submitted blend |
+|---|---|---|
+| Pass rate | 10.35% ± 0.71 | **10.35% ± 0.71** |
+| `no_code` truncation | 8.21% | **1.07%** |
+| 800–1199 | 21.33% | 22.67% |
+| 1200–1599 | 8.00% | **10.00%** |
+| 1600–1999 | 5.71% | 1.43% |
+| 2000–2400 | 5.88% | 7.06% |
+| GSM8K (`n=50`, greedy) | 70.0% (35/50) | **72.0%** (36/50) |
+
+Per-seed pass rates, base: 10.71, 8.93, 10.71, 10.71, 10.71. Blend: 10.71, 10.71, 10.71, 10.71, 8.93.
+The blend is reported at parity on pass rate, not as a gain: +0.00 points, well inside the ±0.71 spread.
 
 ## How to reproduce
 
 ```bash
-python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --batch-size 56 --enable-thinking false
+python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench-soup --max-new-tokens 2048 \
+  --seeds 42,43,44,45,46 --temperature 0.6 --batch-size 56 --enable-thinking false
 ```
 
-Runs on 1× H200 in ~4 minutes inside `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. Substitute `--model Qwen/Qwen3-1.7B` for the base model.
+Runs on 1× H200 in about 8 minutes inside `public.ecr.aws/whitecircle/halo:hopper-1.3.0`.
+Substitute `--model Qwen/Qwen3-1.7B` for the base rows. The blend itself is rebuilt from the two
+arms with `python3 cfbench/make_soup_r5.py --out <dir>` (weight average, no training, ~2 minutes).
 
 ## What it builds on
 
@@ -42,7 +71,13 @@ Runs on 1× H200 in ~4 minutes inside `public.ecr.aws/whitecircle/halo:hopper-1.
 
 ## Limits
 
-At `1.7B` parameters without thinking, Codeforces `1600–2400` remains near the capacity floor (`1600–1999`: `4.76%` vs `7.14%` base; `2000–2400`: `5.88%`), and the `+0.60 pt` overall gain sits within the 3-seed spread (`± 2.53%`). Controlled ablations showed that distilling from 26B Gemma-4 solutions (`8.33%`), AST-stripping reasoning (`5.36%`), Epoch 3 (`8.93%`), and Stage 2 DPO (`9.52%`) all underperformed Epoch 2 pure on-policy STaR (`10.72%`).
+The 56-problem set resolves roughly ±1–2 points per arm at 5 seeds, so no arm in this work,
+including the submitted blend, demonstrates a pass-rate gain. The blend is at parity overall and
+trades the hardest band for the easier ones: 1600–1999 falls from 5.71% to 1.43% while 1200–1599
+rises from 8.00% to 10.00%. Truncation, not capability, is what the post-training changes.
+Observations this round: 600 problems produced 932 passing completions (19.4%) and 381 deduped
+rows; 2,423 problems produced 1,623 passing completions (16.7%) and 1,069 rows. Contamination
+audit PASS, 0 exact matches against the held-out split.
 
 ## Acknowledgment
 
