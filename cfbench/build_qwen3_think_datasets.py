@@ -98,8 +98,9 @@ def main() -> int:
 
             if args.mode == "sft":
                 candidates: list[tuple[int, str]] = []
+                need_close = not args.no_think
                 for comp, g in zip(rec["completions"], rec["grades"]):
-                    if g.get("passed_all") and "</think>" in comp and FENCE_RE.search(comp):
+                    if g.get("passed_all") and ("</think>" in comp or not need_close) and FENCE_RE.search(comp):
                         tlen = len(tok.encode(comp, add_special_tokens=False))
                         if tlen <= args.max_tokens:
                             candidates.append((tlen, comp))
