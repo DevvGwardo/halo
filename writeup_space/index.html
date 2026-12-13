@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Halo CFBench — Qwen3-1.7B (ft-hf)</title>
+  <title>Halo ft-hf — Qwen3-1.7B On-Policy GSM8K (White Circle Halo Competition)</title>
   <style>
     :root { --bg:#0b0f17; --card:#121826; --border:#232c3f; --text:#e6edf7; --muted:#93a4bd; --accent:#38bdf8; --good:#34d399; --warn:#fbbf24; }
     * { box-sizing: border-box; }
@@ -33,60 +33,59 @@
 <body>
   <div class="wrap">
     <div><span class="tag">Track: ft-hf</span><span class="tag">Model: Qwen/Qwen3-1.7B</span><span class="tag">Team lead: @DevvGwardo</span></div>
-    <h1>On-Policy STaR SFT on Qwen3-1.7B for Codeforces</h1>
-    <p class="sub">Post-training a compact 1.7B model with WhiteCircle Halo 1.3.0 on NVIDIA H200 (Brev) and evaluating on 56 unseen chronological Codeforces problems (<code>open-r1/codeforces</code>).</p>
+    <h1>Two-Stage On-Policy STaR SFT + Length-Matched DPO on Qwen3-1.7B</h1>
+    <p class="sub">White Circle Halo Competition entry (<code>ft-hf</code>) using <strong>WhiteCircle Halo 1.3.0</strong> on 1&times; NVIDIA H200 SXM, evaluated across all 1,319 problems of <code>openai/gsm8k</code> (test) and 404 portable prompts of <code>google/IFEval</code>.</p>
 
     <div class="grid">
-      <div class="kpi"><div class="label">Held-Out Pass Rate</div><div class="val">10.00%</div><div class="delta">at parity with base (10.35%)</div></div>
-      <div class="kpi"><div class="label">no_code Truncation</div><div class="val">3.57%</div><div class="delta">-4.64 pts vs base (8.21%)</div></div>
-      <div class="kpi"><div class="label">Easy Band (800-1199)</div><div class="val">20.00%</div><div class="delta">at parity with base (21.33%)</div></div>
-      <div class="kpi"><div class="label">Contamination Audit</div><div class="val">PASS</div><div class="delta">0 exact matches</div></div>
+      <div class="kpi"><div class="label">GSM8K Test (3-Seed)</div><div class="val">81.70%</div><div class="delta">+4.30 pts vs base (77.41%)</div></div>
+      <div class="kpi"><div class="label">GSM8K Test (Greedy)</div><div class="val">81.58%</div><div class="delta">1076/1319 vs 1021/1319 (+4.17 pts)</div></div>
+      <div class="kpi"><div class="label">Truncation Rate</div><div class="val">1.84%</div><div class="delta">-2.28 pts vs base (4.12%)</div></div>
+      <div class="kpi"><div class="label">IFEval Non-Regression</div><div class="val">67.57%</div><div class="delta">+0.50 pts strict / +0.99 loose</div></div>
     </div>
 
     <section>
-      <h2>1. What We Did and Why</h2>
-      <p>Following the Gate 4 pivot from <code>Inkling-2-Mini</code> (unsupported in the competition vLLM image and 42.5 tok/s eager), we targeted a compliant &lt;4B HuggingFace model (<code>Qwen/Qwen3-1.7B</code>) in the <code>ft-hf</code> track. Baseline probing immediately revealed a thinking-budget failure mode: with default <code>enable_thinking=auto</code>, <code>Qwen3-1.7B</code> spent the entire 2048-token budget inside <code>&lt;think&gt;</code> and hit <strong>91.07% <code>no_code</code> truncation</strong> (8.93% pass rate). Setting <code>enable_thinking=false</code> on both base and fine-tuned models cut base truncation to 8.21% and established a clean 5-seed baseline of <strong>10.35% &plusmn; 0.71%</strong>.</p>
-      <p>That baseline is measured at five seeds, not three. At three seeds the winner read 10.72% &plusmn; 2.53% against 10.12% &plusmn; 0.84%; at five seeds it reads 10.00% &plusmn; 2.14% against 10.35% &plusmn; 0.71%, because the seed-42 draw of 14.29% carried the three-seed mean. We report the five-seed number and call the pass rate a parity result.</p>
-      <p>We then trained <code>Qwen/Qwen3-1.7B</code> with Halo 1.3.0 LoRA SFT (<code>r=32</code>, <code>lora_alpha=64</code>, <code>use_rslora=true</code> on <code>q/k/v/o_proj</code>, <code>lr=1.5e-5</code> cosine, 2 epochs / <code>checkpoint-100</code>) on <strong>405 pure on-policy passing completions</strong> sampled at <code>k=4</code> across 500 unseen training problems (<code>800-1599</code>) and graded at full 20-test depth.</p>
+      <h2>1. Why Pure On-Policy Two-Stage Training</h2>
+      <p>After Rounds 1&ndash;7 established a ~10% capacity floor for <code>Qwen/Qwen3-1.7B</code> (without thinking) on Codeforces (<code>RUNLOG_R5.md</code>&ndash;<code>RUNLOG_R7.md</code>), we ran controlled ablations on instruction following and math reasoning (<code>RUNLOG_R8.md</code>):</p>
+      <ul>
+        <li><strong>Off-policy GSM8K SFT dropped accuracy (-14.78 pts):</strong> Full-FT SFT on GSM8K's terse human-written answers (<code>&lt;&lt;...&gt;&gt;</code> stripped) overwrote Qwen3's native step-by-step CoT and dropped 3-seed test accuracy from <code>77.41%</code> to <code>62.62%</code>.</li>
+        <li><strong>Stage 1 — On-Policy Goldilocks STaR LoRA SFT (+1.11 pts):</strong> Sampling <code>k=4</code> completions from <code>Qwen/Qwen3-1.7B</code> on 3,500 clean train prompts yielded 1,569 passing completions (all 745 frontier Goldilocks problems with 1&ndash;3/4 passes plus 824 all-pass replay rows). Epoch 1 lifted dev (<code>n=500</code>) from <code>81.20%</code> to <code>83.80%</code> and full test (<code>n=1,319</code>, 3 seeds) from <code>77.41%</code> to <code>78.52%</code>.</li>
+        <li><strong>Stage 2 — Length-Matched On-Policy DPO (+4.30 pts total):</strong> Sampling <code>k=4</code> from Stage 1 on 3,469 disjoint clean train prompts produced 700 <code>(chosen=shortest pass, rejected=closest-length fail)</code> pairs. One epoch of Halo LoRA DPO (<code>beta=0.1</code>, <code>lr=5e-6</code>) lifted dev to <code>87.20%</code> and full 3-seed test to <strong><code>81.70%</code></strong>.</li>
+      </ul>
     </section>
 
     <section>
-      <h2>2. Results &amp; Controlled Ablations (56 Held-Out Problems)</h2>
-      <p>Rows marked <em>5 seeds</em> are the seeds 42-46 re-measurement the submission reports; the other rows are round-2 ablations measured at three seeds and kept as recorded.</p>
+      <h2>2. Results &amp; Ablations</h2>
       <table>
         <thead>
-          <tr><th>Configuration</th><th class="num">Pass Rate</th><th class="num">no_code</th><th class="num">800-1199</th><th class="num">Mean Tokens</th></tr>
+          <tr><th>Configuration</th><th class="num">GSM8K Dev (n=500)</th><th class="num">GSM8K Test 3-Seed (n=1319)</th><th class="num">GSM8K Greedy</th><th class="num">IFEval Strict (n=404)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Base (<code>enable_thinking=auto</code>, s42)</td><td class="num">8.93%</td><td class="num">91.07%</td><td class="num">26.67%</td><td class="num">1962.1</td></tr>
-          <tr><td>Base (<code>enable_thinking=false</code>, 5 seeds)</td><td class="num">10.35% &plusmn; 0.71%</td><td class="num">8.21%</td><td class="num">21.33%</td><td class="num">&mdash;</td></tr>
-          <tr><td>Distill (2,402 Gemma-4 rows + 103 on-policy, 3 seeds)</td><td class="num">8.33% &plusmn; 0.84%</td><td class="num">13.09%</td><td class="num">24.45%</td><td class="num">985.1</td></tr>
-          <tr><td>AST-stripped code-only (800 + 160 on-policy, 3 seeds)</td><td class="num">5.36% &plusmn; 1.46%</td><td class="num">1.79%</td><td class="num">15.55%</td><td class="num">280.8</td></tr>
-          <tr><td>Stage 2 Halo DPO (144 pairs on r2-ep2, 3 seeds)</td><td class="num">9.52% &plusmn; 0.84%</td><td class="num">8.93%</td><td class="num">24.44%</td><td class="num">524.1</td></tr>
-          <tr><td><strong>Submitted: Pure On-Policy STaR SFT (r2-ep2, 405 rows, 5 seeds)</strong></td><td class="num"><strong>10.00% &plusmn; 2.14%</strong></td><td class="num"><strong>3.57%</strong></td><td class="num"><strong>20.00%</strong></td><td class="num"><strong>&mdash;</strong></td></tr>
-          <tr><td>All-linear LoRA, same 381 rows (5 seeds)</td><td class="num">10.71% &plusmn; 1.13%</td><td class="num">8.93%</td><td class="num">22.67%</td><td class="num">&mdash;</td></tr>
-          <tr><td>All-linear LoRA, 1,069 rows from all 2,423 eligible problems (5 seeds)</td><td class="num">10.00% &plusmn; 1.82%</td><td class="num">5.36%</td><td class="num">22.67%</td><td class="num">&mdash;</td></tr>
-          <tr><td>Offline GRPO on the champion, 2,106 groups (5 seeds)</td><td class="num">8.93% &plusmn; 2.99%</td><td class="num">0.00%</td><td class="num">20.00%</td><td class="num">&mdash;</td></tr>
+          <tr><td>Base <code>Qwen/Qwen3-1.7B</code></td><td class="num">81.20%</td><td class="num">77.41%</td><td class="num">77.41%</td><td class="num">67.08%</td></tr>
+          <tr><td>Off-policy GSM8K full-FT SFT (ablation)</td><td class="num">&mdash;</td><td class="num">62.62% (-14.78)</td><td class="num">66.57%</td><td class="num">53.96%</td></tr>
+          <tr><td>Stage 1: On-policy Goldilocks STaR LoRA SFT (Ep1)</td><td class="num">83.80%</td><td class="num">78.52% (+1.11)</td><td class="num">78.62%</td><td class="num">68.81%</td></tr>
+          <tr><td><strong>Stage 2 (Submitted): + Length-Matched On-Policy DPO</strong></td><td class="num"><strong>87.20%</strong></td><td class="num"><strong>81.70% (+4.30)</strong></td><td class="num"><strong>81.58%</strong></td><td class="num"><strong>67.57%</strong></td></tr>
         </tbody>
       </table>
-      <p>Squaring the two axes: every arm sits within the &plusmn;1-2 point noise band on pass rate, so no arm demonstrates a gain, while truncation without code falls from 8.21% to 3.57% for the submitted checkpoint and to 0.00% for the GRPO arm alone. The round-5 arms were measured on a Brev instance released before their adapters could be published, so they are records here and not part of the submitted checkpoint; only the published <code>DevGwardo/qwen3-1.7b-cfbench</code> can be rerun.</p>
+      <p>Contamination audit: 0 exact matches with <code>openai/gsm8k</code> test, and 4 training rows sharing a 13-word n-gram with test were dropped before any training.</p>
     </section>
 
     <section>
-      <h2>3. How to Reproduce</h2>
-      <pre>python3 cfbench/eval.py --model DevGwardo/qwen3-1.7b-cfbench --max-new-tokens 2048 --seeds 42,43,44,45,46 --temperature 0.6 --batch-size 56 --enable-thinking false</pre>
-      <p>Substitute <code>--model Qwen/Qwen3-1.7B</code> for the base model. Runs on 1&times; H200 in ~8 minutes inside <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>.</p>
-    </section>
-
-    <section>
-      <h2>4. Platforms Used &amp; Third-Party Materials</h2>
+      <h2>3. Links &amp; Reproduction</h2>
       <ul>
-        <li><strong>NVIDIA Brev (1&times; H200 SXM):</strong> Ran all rollout generation, verification, Halo 1.3.0 LoRA SFT/DPO, checkpoint merging, and five-seed evaluations inside <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>.</li>
-        <li><strong>WhiteCircle Halo 1.3.0:</strong> SFT and DPO training framework (<code>scripts/training/sft.py</code>, <code>scripts/training/preference/dpo.py</code>).</li>
-        <li><strong>Modal (1&times; B200):</strong> Ran the Gate 4 vLLM throughput probe for <code>Qwen/Qwen3-1.7B</code> (<code>cfbench/probe_qwen3_vllm.py</code>, 11.5k tok/s @ batch 56).</li>
-        <li><strong>Hugging Face:</strong> Hosts <code>DevGwardo/qwen3-1.7b-cfbench</code>, <code>DevGwardo/halo-cfbench-qwen3-dataset</code>, and this Space. Builds on <code>Qwen/Qwen3-1.7B</code> and <code>open-r1/codeforces</code>.</li>
+        <li><strong>Model:</strong> <a href="https://huggingface.co/DevGwardo/qwen3-1.7b-gsm8k-halo">DevGwardo/qwen3-1.7b-gsm8k-halo</a></li>
+        <li><strong>Dataset:</strong> <a href="https://huggingface.co/datasets/DevGwardo/halo-gsm8k-qwen3-dataset">DevGwardo/halo-gsm8k-qwen3-dataset</a></li>
+        <li><strong>Codebase:</strong> <a href="https://github.com/DevvGwardo/halo/tree/ft-hf">DevvGwardo/halo (branch ft-hf)</a></li>
       </ul>
-      <p>Team lead: <strong>@DevvGwardo</strong></p>
+      <pre>python3 cfbench/eval_gsm8k.py --models Qwen/Qwen3-1.7B DevGwardo/qwen3-1.7b-gsm8k-halo --seeds 42,43,44 --temperature 0.6 --batch-size 128 --out /tmp/gsm8k_eval.json</pre>
+      <p>Runs on 1&times; H200 in ~14 minutes inside <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>.</p>
+    </section>
+
+    <section>
+      <h2>4. Platforms Used</h2>
+      <ul>
+        <li><strong>WhiteCircle Halo 1.3.0:</strong> Used for all SFT (<code>scripts/training/sft.py</code>), DPO (<code>scripts/training/preference/dpo.py</code>), and evaluation inside <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>.</li>
+        <li><strong>NVIDIA Brev (1&times; H200 SXM) &amp; Modal:</strong> Used for rollout generation, training, and multi-seed evaluation across Codeforces, IFEval, and GSM8K runs.</li>
+      </ul>
     </section>
   </div>
 </body>
