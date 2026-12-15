@@ -67,7 +67,7 @@ finetune:
     - "white-circle: cfbench_quality policy set"
   eval_command: "python3 cfbench/eval.py --model DevGwardo/gpt-oss-20b-cfbench --max-new-tokens 2048 --seeds 42,43,44 --temperature 0.6 --top-p 0.95 --batch-size 32 --reasoning-effort low"
   eval_data: "open-r1/codeforces (verifiable, test split); 56 held-out problems, rating 800-2400, downloaded by cfbench/eval.py, scored at full 20-test depth"
-  post: ""
+  post: "https://x.com/DevGwardo/status/2132669642267107671"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
