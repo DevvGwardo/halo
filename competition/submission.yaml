@@ -62,7 +62,7 @@ finetune:
     - "on-policy Stage 2: Stage 1 Ep1 checkpoint"
   eval_command: "python3 cfbench/eval_gsm8k.py --models Qwen/Qwen3-1.7B DevGwardo/qwen3-1.7b-gsm8k-halo --seeds 42,43,44 --temperature 0.6 --batch-size 128 --out /tmp/gsm8k_eval.json"
   eval_data: "openai/gsm8k (main, test split, 1,319 problems) + google/IFEval (404 portable prompts)"
-  post: ""
+  post: "https://x.com/DevGwardo/status/2132669642267107671"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
